@@ -78,6 +78,8 @@ MODULATION picks the slot, the LFO buttons 1-4 the LFO the knobs show. **Edit La
 
 The factory programs' sequences still play inside the engine, but the VST's panel has no sequencer controls.
 
+**Section zoom:** click a section's name (OSCILLATORS or LOW-PASS FILTER) and that section fills the window, sharp and fully playable. The X, ESC, a click beside it or on its name again brings the whole panel back.
+
 ## Building
 
 ```

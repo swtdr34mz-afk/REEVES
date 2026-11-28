@@ -13,6 +13,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "ui/Look.h"
+#include "SectionZoom.h"
 
 class ReevesPanel : public juce::Component, private juce::Timer
 {
@@ -23,6 +24,8 @@ public:
     void paint(juce::Graphics &) override;
 
     ReevesProcessor &proc;
+    szoom::Sharp sharp;                      /* (the section zoom: the shown section drawn sharp) */
+    static std::vector<szoom::Section> zoomSections();
     int layer() const { return proc.editLayer.load(); }
 
     /* what the display shows */
@@ -88,5 +91,6 @@ private:
     ReevesProcessor &proc;
     juce::SharedResourcePointer<rvui::UiResources> resources;   // (before the panel: freed after it)
     ReevesPanel panel;
+    szoom::Driver zoom{*this, panel, (float)ReevesPanel::W, (float)ReevesPanel::H, rvui::col::legend, rvui::col::legend, &panel.sharp};
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ReevesEditor)
 };
