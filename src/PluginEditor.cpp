@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (REEVES) */
 #include "PluginEditor.h"
 #include "PanelDialog.h"
+#include "PatchFolderIO.h"
 #include "WindowSize.h"
 
 using namespace rvui;
@@ -879,10 +880,13 @@ void Panel::writeDialog()
     w->addTextEditor("name", proc.programName(), "Name");
     w->addButton("Write", 1, juce::KeyPress(juce::KeyPress::returnKey));
     w->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    pfio::addButtons(*w);   /* Folder, Import... */
     juce::Component::SafePointer<Panel> self(this);
     dialog = w;
     pdlg::showInside(*this, w);
     w->enterModalState(true, juce::ModalCallbackFunction::create([self, w](int r) {
+                           if (self && pfio::handle(r, *self, ReevesProcessor::programFolder(), ".reeves", "program", [self] { if (self) { self->proc.rescanUser(); self->repaint(); } }, true))
+                               return;
                            if (self && r == 1)
                                pdlg::checked(self->proc.writeProgram(w->getTextEditorContents("name")), *self);
                        }),
