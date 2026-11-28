@@ -1196,6 +1196,37 @@ void Panel::build()
 }
 
 /* ------------------------------------------------------------------------------ painting --- */
+/* the sections (the panel's own coordinates, as the Rev2 module's photo; see X, Y) */
+namespace
+{
+struct Sec {
+    float x0, y0, x1, y1;
+    const char *t;
+};
+const Sec SECTIONS[] = {{55, 187, 293, 331, "LOW FREQUENCY OSCILLATORS"},
+                 {305, 187, 435, 331, "CLOCK"},
+                 {447, 187, 505, 331, "ARP"},
+                 {517, 187, 710, 331, "LOW SPLIT"},
+                 {722, 187, 908, 331, "EFFECT"},
+                 {920, 187, 1195, 331, "AUXILIARY ENVELOPE"},
+                 {55, 341, 476, 483, "OSCILLATORS"},
+                 {488, 341, 907, 483, "LOW-PASS FILTER"},
+                 {920, 341, 1195, 483, "AMPLIFIER"}};
+} // namespace
+
+/* the section zoom's sections: each one's frame, and its name in the frame's top edge (drawSection) */
+std::vector<szoom::Section> Panel::zoomSections()
+{
+    std::vector<szoom::Section> v;
+    auto f = rvui::font(rvui::Face::title, 16.5f).withExtraKerningFactor(0.05f);
+    for (auto &s : SECTIONS) {
+        juce::Rectangle<float> r(X(s.x0), Y(s.y0), X(s.x1) - X(s.x0), Y(s.y1) - Y(s.y0));
+        float tw = rvui::textWidth(f, s.t);
+        v.push_back({r, juce::Rectangle<float>(r.getCentreX() - tw * 0.5f - 7.0f, r.getY() - 11.0f, tw + 14.0f + 16.0f, 22.0f)});
+    }
+    return v;
+}
+
 void Panel::paintBackground(juce::Graphics &g, float sc)
 {
     using namespace juce;
@@ -1296,20 +1327,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     drawTag(g, R(1100, 140, 1190, 172));
 
     /* the sections */
-    struct Sec {
-        float x0, y0, x1, y1;
-        const char *t;
-    };
-    const Sec S[] = {{55, 187, 293, 331, "LOW FREQUENCY OSCILLATORS"},
-                     {305, 187, 435, 331, "CLOCK"},
-                     {447, 187, 505, 331, "ARP"},
-                     {517, 187, 710, 331, "LOW SPLIT"},
-                     {722, 187, 908, 331, "EFFECT"},
-                     {920, 187, 1195, 331, "AUXILIARY ENVELOPE"},
-                     {55, 341, 476, 483, "OSCILLATORS"},
-                     {488, 341, 907, 483, "LOW-PASS FILTER"},
-                     {920, 341, 1195, 483, "AMPLIFIER"}};
-    for (auto &s : S)
+    for (auto &s : SECTIONS)
         drawSection(g, R(s.x0, s.y0, s.x1, s.y1), s.t);
 
     /* LFOs */
@@ -1406,14 +1424,17 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
 void Panel::paint(juce::Graphics &g)
 {
     float sc = g.getInternalContext().getPhysicalPixelScaleFactor();
-    if (sc != backgroundScale || background.isNull()) {
-        backgroundScale = sc;
-        background = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * sc)), juce::jmax(1, (int)std::ceil(H * sc)), true);
+    /* (under the section zoom: the whole panel at the size without the zoom, the shown section sharp on top) */
+    float full = sharp.full(sc);
+    if (sharp.remake(background, backgroundScale, full)) {
+        backgroundScale = full;
+        background = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * full)), juce::jmax(1, (int)std::ceil(H * full)), true);
         juce::Graphics bg(background);
-        bg.addTransform(juce::AffineTransform::scale(sc));
-        paintBackground(bg, sc);
+        bg.addTransform(juce::AffineTransform::scale(full));
+        paintBackground(bg, full);
     }
     g.drawImage(background, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
+    sharp.draw(g, sc, backgroundScale, [this](juce::Graphics &zg, float d) { paintBackground(zg, d); });
     /* the voices, outlined under the name (as the Rev2's model) */
     {
         using namespace juce;
@@ -1449,6 +1470,7 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
 {
     addAndMakeVisible(panel);
     panel.setBounds(0, 0, ReevesPanel::W, ReevesPanel::H);
+    zoom.setSections(ReevesPanel::zoomSections());   /* (the section zoom: a click on a section's name) */
     const double W = ReevesPanel::W, H = ReevesPanel::H;
     /* the window: never larger than the screen it opens on (a MacBook Air too); the first time as large as the screen
      * comfortably allows, after that as it was left */
@@ -1473,7 +1495,7 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
 void ReevesEditor::resized()
 {
     float s = (float)getWidth() / (float)ReevesPanel::W;
-    panel.setTransform(juce::AffineTransform::scale(s));
+    zoom.resized();                          /* (the panel's scale, or the zoomed section's) */
     if (!sized)
         return;
     proc.uiScale = s;
