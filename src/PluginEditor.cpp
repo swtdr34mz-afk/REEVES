@@ -810,7 +810,7 @@ void Panel::programMenu(juce::Rectangle<int> screen)
         sub = juce::PopupMenu();
         inSub = 0;
     };
-    for (int i = NFACTORY; i < proc.getNumPrograms(); i++) {
+    for (int i = NFACTORY; i < proc.programCount(); i++) {
         size_t u = (size_t)(i - NFACTORY);
         const juce::String &g = proc.userGroup[u];
         bool cur = i == proc.getCurrentProgram();
@@ -998,14 +998,14 @@ void Panel::build()
         o->setBounds(Rectangle<float>(X(588), Y(66), X(683) - X(588), Y(146) - Y(66)).toNearestInt());
         oledView = o;
         encoder(708, 82, [this](int d) {
-            int n = proc.getNumPrograms();
+            int n = proc.programCount();
             proc.setCurrentProgram(((proc.getCurrentProgram() + d) % n + n) % n);
             shownParam = -1;
             shownGlobal = nullptr;
             page = P_HOME;
         });
         encoder(708, 150, [this](int d) {
-            int cur = proc.getCurrentProgram(), n = proc.getNumPrograms();
+            int cur = proc.getCurrentProgram(), n = proc.programCount();
             if (d > 0 && cur < NFACTORY && n > NFACTORY)
                 proc.setCurrentProgram(NFACTORY);
             else if (d < 0 && cur >= NFACTORY)

@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.2.2
+After saving a sound of your own, the plugin now stays on it (before, Cubase, FL Studio and other VST3 hosts switched to another patch, so the new one had to be loaded again).
+
 ## 1.2.1
 The factory sounds re-voiced for the new oscillators:
 - Basses and leads with SUB OCTAVE get their low end back (the sub is quieter since 1.2.0, so it's turned up).
