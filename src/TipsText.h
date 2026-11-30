@@ -32,6 +32,8 @@ static const swtd::TipText kTips[] = {
     { "VOICES", u8"8 or 16." },
     { "TOP HOST SYNC", u8"Follow the DAW." },
     { "HOST SYNC", u8"Follow the DAW." },
+    { "LIGHT", u8"The lamp over the panel: scenes, its place, warm or cool, soft or hard." },
+    { "GRAPHICS HQ", u8"Lit: the finest picture. Off: lighter, for slower computers." },
     { "LFO SHAPE", u8"Triangle, saw, reverse saw, square, random." },
     { "LFO FREQUENCY", u8"Speed." },
     { "FREQUENCY", u8"Speed." },

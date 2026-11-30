@@ -244,8 +244,9 @@ private:
     std::function<bool()> isOn;
     bool lit = false, down = false;
 public:
-    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
-    swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; return f; }
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it, or its printed name */
+    swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; f.label = label; return f; }
+    juce::String label;
 };
 
 /* ----------------------------------------------------------------------------- LEDs --- */
@@ -1202,6 +1203,7 @@ void Panel::build()
         auto *lb = add<Btn>([this] { openLight(); }, [] { return false; });
         place(lb, 935, 27, BW * 0.8f, BH * 0.8f);
         lightButton = lb;
+        lb->label = "LIGHT";
         auto *gb = add<Btn>([this] {
             bool hq = !rvart::isHQ();
             rvart::setHQ(hq);
@@ -1210,6 +1212,7 @@ void Panel::build()
             redrawPanel();
         }, [] { return rvart::isHQ(); });
         place(gb, 1000, 27, BW * 0.8f, BH * 0.8f);
+        gb->label = "GRAPHICS HQ";
     }
 
     /* LOW FREQUENCY OSCILLATORS */
