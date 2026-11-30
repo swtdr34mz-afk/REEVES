@@ -242,9 +242,9 @@ private:
         case FX_FLANGER1:
         case FX_FLANGER2: {
             float rate;
-            if (type == FX_CHORUS) {                                /* (measured: 1.84 / 3.16 / 3.66 Hz at 50 / 75 / 100 %;
-                                                                       below 50 % not measured: 0.1 and 0.5 Hz assumed) */
-                static const float HZ[5] = {0.1f, 0.5f, 1.84f, 3.16f, 3.66f};
+            if (type == FX_CHORUS) {                                /* (measured: 0.045 / 0.52 / 1.84 / 3.16 / 3.66 Hz at
+                                                                       0 / 25 / 50 / 75 / 100 %) */
+                static const float HZ[5] = {0.045f, 0.52f, 1.84f, 3.16f, 3.66f};
                 float x = clampf(sP1 / 255.0f, 0.0f, 1.0f) * 4.0f;
                 int i = x >= 3.0f ? 3 : (int)x;
                 rate = HZ[i] * std::pow(HZ[i + 1] / HZ[i], x - (float)i);

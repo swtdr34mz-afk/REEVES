@@ -4,6 +4,12 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.7.2
+More of the real Rev2, from Dafonk's recordings - thank you!
+- The amplifier envelope: ATTACK has the Rev2's times and its rounded curve (50 % about 0.4 s, full about 14 s).
+- RELEASE has the Rev2's times (a short tail at 0, about 0.75 s in the middle, very long at the top); DECAY follows the same law. Your own sounds with a mid-range amp release ring out longer than before; the factory sounds keep their times.
+- CHORUS: its slow half measured too - at 0 it sweeps once in about 22 seconds, at 25 % about once every two seconds.
+
 ## 1.7.1
 More of the real Rev2, from measurements Dafonk made on his Rev2 - thank you!
 - LFO RATE now runs like the Rev2's (about 0.05 Hz to 250 Hz, a semitone a step above 100). Slow settings are faster than before; the factory sounds keep their speeds.
