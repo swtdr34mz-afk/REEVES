@@ -1005,7 +1005,14 @@ float Engine::lfoHz(const Layer &ly, int k, float extra) const
         return ly.bpmNow / 60.0f / (LFO_SYNC_STEPS[i] * 0.25f);
     }
     float v = clampf((float)Q[LFO_FREQ] + extra, 0.0f, 150.0f);
-    return 0.022f * std::exp2(v * (14.47f / 150.0f));
+    /* the Rev2's rates, measured (a user's recordings): log-interpolated between the points; above 100 about a
+     * semitone a step, below it irregular (0: under 0.05 Hz, the slowest not measured) */
+    static const float R[9] = {0.0f, 20.0f, 40.0f, 60.0f, 80.0f, 100.0f, 120.0f, 134.0f, 150.0f};
+    static const float HZ[9] = {0.05f, 0.400f, 1.500f, 3.400f, 5.791f, 14.51f, 46.05f, 102.1f, 250.6f};
+    int i = 0;
+    while (i < 7 && v > R[i + 1])
+        i++;
+    return HZ[i] * std::pow(HZ[i + 1] / HZ[i], (v - R[i]) / (R[i + 1] - R[i]));
 }
 
 static inline float lfoShape(int sh, float ph, float held)

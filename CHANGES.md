@@ -4,6 +4,12 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.7.1
+More of the real Rev2, from measurements Dafonk made on his Rev2 - thank you!
+- LFO RATE now runs like the Rev2's (about 0.05 Hz to 250 Hz, a semitone a step above 100). Slow settings are faster than before; the factory sounds keep their speeds.
+- DELAY MONO (up to 1.45 s), DDL STEREO (up to 0.73 s) and BBD DELAY (0.19 to 1.49 s) have the Rev2's times, and their echoes its tone.
+- CHORUS as on the Rev2: a triangle sweep, left and right in opposite directions, the Rev2's speeds and depth.
+
 ## 1.7.0
 A new look for the panel, closer to the real Rev2:
 - The knobs as on the Rev2: tall fluted black bodies with a turned aluminium cap and a polished edge, each one a little different (rendered pixel by pixel, with real shadows).
