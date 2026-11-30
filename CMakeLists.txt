@@ -72,6 +72,7 @@ target_sources(Reeves PRIVATE
     swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/ui/Look.cpp
+    src/ui/Render.cpp
     dsp/Engine.cpp
     dsp/Params.cpp
     dsp/Presets.cpp
@@ -97,7 +98,7 @@ target_link_libraries(Reeves PRIVATE
 option(REEVES_SNAPSHOT "build ReevesShot, the editor's picture" OFF)
 if(REEVES_SNAPSHOT)
     juce_add_console_app(ReevesShot PRODUCT_NAME "ReevesShot")
-    target_sources(ReevesShot PRIVATE tools/snapshot.cpp swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp src/PluginEditor.cpp src/ui/Look.cpp
+    target_sources(ReevesShot PRIVATE tools/snapshot.cpp swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp src/PluginEditor.cpp src/ui/Look.cpp src/ui/Render.cpp
         dsp/Engine.cpp dsp/Params.cpp dsp/Presets.cpp dsp/Rev2Syx.cpp)
     target_include_directories(ReevesShot PRIVATE dsp src swtd-remote)
     target_compile_definitions(ReevesShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1

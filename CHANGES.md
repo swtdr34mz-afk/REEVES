@@ -4,6 +4,14 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.7.0
+A new look for the panel, closer to the real Rev2:
+- The knobs as on the Rev2: tall fluted black bodies with a turned aluminium cap and a polished edge, each one a little different (rendered pixel by pixel, with real shadows).
+- The buttons as on the desktop module: black caps with their moulded grid; lit they glow red.
+- Much less wear: a looked-after instrument, a little dust in the corners, fine hairlines only where the light catches them.
+- LIGHT (top strip): five scenes (STUDIO, DAYLIGHT, EVENING, STAGE, NIGHT), drag the lamp anywhere, WARM / COOL and SOFT / HARD; in a dark room the LEDs and lit buttons glow. Remembered.
+- GRAPHICS HQ (top strip): lit, the finest rendering; off, lighter for slower computers. Remembered.
+- Larger small print on the panel.
 ## 1.6.1
 Fixed: moving CUTOFF or RESONANCE quickly from the phone (or with a controller or automation) no longer crackles while chords are playing - the filter now glides smoothly between the steps. On the phone page, late Wi-Fi messages can no longer make a control jump back.
 Also: big chords with the filter wide open are gently rounded off just below full scale instead of clipping the output.

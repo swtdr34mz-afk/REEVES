@@ -78,6 +78,8 @@ MODULATION picks the slot, the LFO buttons 1-4 the LFO the knobs show. **Edit La
 
 The factory programs' sequences still play inside the engine, but the VST's panel has no sequencer controls.
 
+**LIGHT and GRAPHICS** (in the top strip): LIGHT opens the lamp - five scenes (STUDIO, DAYLIGHT, EVENING, STAGE, NIGHT), drag the lamp over the small panel (double-click: the scene's own place), WARM / COOL and SOFT / HARD. GRAPHICS HQ lit renders every knob and button its own and finest; off, lighter for slower computers. Both are remembered for every instance.
+
 **Section zoom:** click a section's name (OSCILLATORS or LOW-PASS FILTER) and that section fills the window, sharp and fully playable. The X, ESC, a click beside it or on its name again brings the whole panel back.
 
 ## Phone remote
