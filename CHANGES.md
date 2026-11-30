@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.5.2
+Fixed: moving CUTOFF or RESONANCE quickly from the phone (or with a controller or automation) no longer crackles while chords are playing - the filter now glides smoothly between the steps. On the phone page, late Wi-Fi messages can no longer make a control jump back.
+
 ## 1.5.1
 The filter now behaves like the real Rev2's, based on measurements a user made on his Rev2 - thank you!
 - RESONANCE (4-pole) builds up like the Rev2's: gentle in the lower half, then rising steeply; the filter sings on its own only right at the top.

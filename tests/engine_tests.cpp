@@ -157,6 +157,42 @@ int main()
         CHECK(early.rms < 0.5f * late.rms && late.rms > 0.6f * open.rms, "filter attack time (rms %.4f %.4f %.4f)",
               early.rms, late.rms, open.rms);
     }
+    /* CUTOFF moved in steps (the phone page sends every 35 ms): eased, no crackle. The output's high end (its first
+     * difference) under fast big steps stays close to a smooth sweep's */
+    {
+        auto hf = [](bool steps) {
+            Engine e;
+            e.prepare(48000.0);
+            Program p;
+            programInit(p);
+            p.layer[0][L_RESO] = 80;
+            p.layer[0][L_FENV_AMT] = 0;
+            e.setProgram(p);
+            chord(e, true);                      /* (a chord played on the keys: where it was heard) */
+            run(e, 4800);
+            float L[256], R[256], prev = 0.0f, prev2 = 0.0f;
+            double sum = 0.0;
+            int n = 0;
+            for (int b = 0; b < 280; b++) {      /* fast swipes: 30 to 130 and back in 0.3 s, five times */
+                float t = (float)(b % 56) / 56.0f, tri = t < 0.5f ? t * 2.0f : 2.0f - t * 2.0f;
+                int step = steps ? (b / 7) * 7 : b;   /* (7 blocks: 37 ms) */
+                float ts = (float)(step % 56) / 56.0f, tris = ts < 0.5f ? ts * 2.0f : 2.0f - ts * 2.0f;
+                e.setParam(0, L_CUTOFF, (int)(30.0f + 100.0f * (steps ? tris : tri)));
+                (void)tri;
+                e.render(L, R, 256);
+                for (int i = 0; i < 256; i++, n++) {
+                    float dd = L[i] - 2.0f * prev + prev2;
+                    prev2 = prev;
+                    prev = L[i];
+                    sum += dd * dd;
+                }
+            }
+            return std::sqrt(sum / n);
+        };
+        double smooth = hf(false), stepped = hf(true);
+        std::printf("  cutoff in steps: high end %.5f, smooth %.5f\n", stepped, smooth);
+        CHECK(stepped < smooth * 1.15, "cutoff steps crackle (%.5f vs %.5f)", stepped, smooth);
+    }
     /* any buffer size: the same samples */
     {
         Engine a, b;
