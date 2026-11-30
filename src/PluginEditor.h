@@ -15,6 +15,7 @@
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 #include "SectionZoom.h"
+#include "ui/Render.h"
 
 class ReevesPanel : public juce::Component, private juce::Timer
 {
@@ -57,6 +58,7 @@ public:
     int shownLayer = 0, shownParam = -1;
     juce::RangedAudioParameter *shownGlobal = nullptr;
     juce::Component *oledView = nullptr;
+    juce::Component *lightButton = nullptr;
     int shownVoices = 16;
 
     /* the hand-drawn parts poll what they show, and repaint when it changed */
@@ -64,6 +66,16 @@ public:
         virtual ~Live() = default;
         virtual void poll() = 0;
     };
+    /* the light (LIGHT): set, remembered; render: the knobs, buttons and shadows rendered again for it */
+    void applyLight(const rvart::Light &l, bool render);
+    void openLight();
+    void paintOverChildren(juce::Graphics &) override;
+    /* the panel's picture made again (a knob's scale printed under it changed) */
+    void redrawPanel()
+    {
+        background = juce::Image();
+        repaint();
+    }
 
 private:
     void timerCallback() override;

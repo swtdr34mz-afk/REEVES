@@ -38,10 +38,14 @@ public:
 
 /* a knob in r (square): pos 0..1; bipolar: '-' and '+' at the ends of its scale */
 void drawKnob(juce::Graphics &, juce::Rectangle<float> r, float pos, bool bipolar, bool endless = false, bool pointer = true);
+/* the scale printed round a knob */
+void drawKnobScale(juce::Graphics &, juce::Rectangle<float> r, bool bipolar);
 /* its white line alone (a knob's body is drawn once and kept: only the line moves) */
 void drawKnobPointer(juce::Graphics &, juce::Rectangle<float> r, float pos, bool endless);
 /* a Rev2 button: dark with a fine grid, lit red when on */
 void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool over);
+/* over a rendered cap: lit red, pressed, under the mouse */
+void drawButtonLight(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool over);
 /* a small square LED */
 void drawLed(juce::Graphics &, juce::Point<float> c, float size, float level);
 void drawSection(juce::Graphics &, juce::Rectangle<float> r, const juce::String &title);
