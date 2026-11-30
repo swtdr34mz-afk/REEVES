@@ -4,6 +4,12 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.7.3
+The amplifier envelope measured on the Rev2 (Dafonk's recordings - thank you!):
+- ATTACK has the Rev2's times and its rounded curve (50 % about 0.4 s, full about 14 s).
+- RELEASE has the Rev2's times (a short tail at 0, about 0.75 s in the middle, very long at the top); DECAY follows the same law.
+- Your own sounds with a mid-range amp release ring out longer than before; the factory sounds keep their times.
+
 ## 1.7.2
 CHORUS: its slow half now measured on the Rev2 too (Dafonk's recordings - thanks again!): at 0 it sweeps once in about 22 seconds, at 25 % about once every two seconds. Above 50 % as before.
 
