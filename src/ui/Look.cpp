@@ -229,12 +229,20 @@ void drawButtonLight(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool 
         g.setColour(Colours::white.withAlpha(0.28f));
         g.drawLine(face.getX() + 2.0f, face.getY() + 0.7f, face.getRight() - 2.0f, face.getY() + 0.7f, 1.0f);
     }
-    if (!on) {                           /* (unlit: the frosted cap's fine grid, faint) */
-        g.setColour(Colour(0x0e000000));
-        for (float x = face.getX() + 2.0f; x < face.getRight() - 1.0f; x += 2.6f)
-            g.drawVerticalLine((int)x, face.getY() + 1.5f, face.getBottom() - 1.5f);
-        for (float y = face.getY() + 2.0f; y < face.getBottom() - 1.0f; y += 2.6f)
-            g.drawHorizontalLine((int)y, face.getX() + 1.5f, face.getRight() - 1.5f);
+    if (!on) {                           /* (unlit: the cap's moulded grid, its ridges catching the light) */
+        auto gr = face.reduced(1.4f);
+        for (float x = gr.getX() + 1.0f; x < gr.getRight() - 0.5f; x += 2.2f) {
+            g.setColour(Colour(0x40000000));
+            g.fillRect(x, gr.getY(), 0.9f, gr.getHeight());
+            g.setColour(Colour(0x12ffffff));
+            g.fillRect(x - 0.7f, gr.getY(), 0.6f, gr.getHeight());
+        }
+        for (float y = gr.getY() + 1.0f; y < gr.getBottom() - 0.5f; y += 2.2f) {
+            g.setColour(Colour(0x40000000));
+            g.fillRect(gr.getX(), y, gr.getWidth(), 0.9f);
+            g.setColour(Colour(0x10ffffff));
+            g.fillRect(gr.getX(), y - 0.7f, gr.getWidth(), 0.6f);
+        }
     }
     if (down) {
         g.setColour(Colours::black.withAlpha(0.22f));
@@ -336,7 +344,7 @@ static juce::Image makeCoat(float sc)
             float dy = h[(size_t)(((y + 1) % T) * T + x)] - h[(size_t)(((y + T - 1) % T) * T + x)];
             float nx = -dx * k, ny = -dy * k, nl = std::sqrt(nx * nx + ny * ny + 1.0f);
             float v = (nx * lx + ny * ly + lz) / nl - lz + (rnd.nextFloat() - 0.5f) * 0.05f;
-            Colour c = v > 0.0f ? Colour(0xffe8e6e0).withAlpha(soft * jmin(0.08f, v * 0.22f)) : Colours::black.withAlpha(soft * jmin(0.45f, -v * 0.8f));
+            Colour c = v > 0.0f ? Colour(0xffe8e6e0).withAlpha(soft * jmin(0.045f, v * 0.13f)) : Colours::black.withAlpha(soft * jmin(0.45f, -v * 0.8f));
             bd.setPixelColour(x, y, c);
         }
     return im;
@@ -346,13 +354,13 @@ void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
 {
     using namespace juce;
     /* the steel's black, a little warmer and cooler in large soft patches (the coat thicker and thinner) */
-    g.setColour(Colour(0xff141416));
+    g.setColour(Colour(0xff0b0b0c));
     g.fillRect(r);
     Random rnd(1923);
     for (int i = 0; i < (int)(r.getWidth() * r.getHeight() / 30000.0f); i++) {
         float x = r.getX() + rnd.nextFloat() * r.getWidth(), y = r.getY() + rnd.nextFloat() * r.getHeight();
         float s = 40.0f + rnd.nextFloat() * 180.0f;
-        Colour c = rnd.nextFloat() < 0.5f ? Colour(0xff26262a) : Colour(0xff0a0a0b);
+        Colour c = rnd.nextFloat() < 0.5f ? Colour(0xff1c1c1f) : Colour(0xff050506);
         ColourGradient cg(c.withAlpha(0.08f), x, y, c.withAlpha(0.0f), x + s, y, true);
         g.setGradientFill(cg);
         g.fillEllipse(x - s, y - s, s * 2.0f, s * 2.0f);
@@ -371,12 +379,12 @@ void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
         g.fillRect(r);
     }
     /* the light across the sheet: brighter at the upper left, a soft sheen across the middle */
-    g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.035f), r.getX(), r.getY(), Colours::black.withAlpha(0.16f), r.getRight(),
+    g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.02f), r.getX(), r.getY(), Colours::black.withAlpha(0.16f), r.getRight(),
                                      r.getBottom(), false));
     g.fillRect(r);
     ColourGradient sheen(Colours::white.withAlpha(0.0f), r.getX(), r.getY() + r.getHeight() * 0.1f, Colours::white.withAlpha(0.0f),
                          r.getRight(), r.getBottom(), false);
-    sheen.addColour(0.42, Colours::white.withAlpha(0.025f));
+    sheen.addColour(0.42, Colours::white.withAlpha(0.012f));
     g.setGradientFill(sheen);
     g.fillRect(r);
 }

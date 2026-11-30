@@ -58,7 +58,7 @@ V3 albedo(Tone t, float var)
     case WHITE: return { 0.80f * var, 0.78f * var, 0.72f * var };
     case CYAN:  return { 0.010f * var, 0.40f * var, 0.52f * var };
     case DARK:  return { 0.040f * var, 0.041f * var, 0.044f * var };
-    default:    return { 0.017f * var, 0.017f * var, 0.019f * var };
+    default:    return { 0.009f * var, 0.009f * var, 0.010f * var };
     }
 }
 
@@ -216,7 +216,7 @@ void lampFalloff(juce::Graphics &g, juce::Rectangle<float> r)
     auto near = Point<float>(r.getCentreX() + LX * r.getWidth() * 0.45f * m, r.getCentreY() + LY * r.getHeight() * 0.6f * m);
     auto far = Point<float>(r.getCentreX() - LX * r.getWidth() * 0.55f, r.getCentreY() - LY * r.getHeight() * 0.65f);
     const float k = 0.55f + 0.6f * m * (0.5f + 0.5f * HARD);
-    ColourGradient fall(Colours::white.withAlpha(0.045f * k), near.x, near.y, Colours::black.withAlpha(0.30f * k), far.x, far.y, true);
+    ColourGradient fall(Colours::white.withAlpha(0.025f * k), near.x, near.y, Colours::black.withAlpha(0.30f * k), far.x, far.y, true);
     fall.addColour(0.45, Colours::transparentWhite);
     g.setGradientFill(fall);
     g.fillRect(r);
@@ -433,7 +433,7 @@ template <typename HF> float panelShade(HF &&h, float x, float y, float Hmax, fl
         if (h(x + std::cos(a) * reach, y + std::sin(a) * reach) > 0.0f) near += 0.125f;
         if (h(x + std::cos(a) * reach * 0.4f, y + std::sin(a) * reach * 0.4f) > 0.0f) near += 0.125f;
     }
-    return (1.0f - lit) * 0.42f + juce::jmin(1.0f, near) * 0.38f;
+    return (1.0f - lit) * 0.60f + juce::jmin(1.0f, near) * 0.45f;
 }
 inline juce::PixelARGB px4(V3 c, float a, float sh)   /* (the solid over its shadow, premultiplied) */
 {
@@ -564,18 +564,19 @@ void knobBody(juce::Graphics &g, juce::Rectangle<float> r, int seed, Tone tone)
                             V3 cs;
                             if (zone == 3) {                               /* (the chamfer: polished bright, the room in it) */
                                 cs = chrome(nn, ax, ay);
-                                float lift = 0.10f + 0.12f * std::max(0.0f, -(ax * LX + ay * LY) * -1.0f);
-                                cs = { cs.x * 1.5f + lift, cs.y * 1.5f + lift, cs.z * 1.5f + lift * 1.02f };
+                                float facing = 0.5f + 0.5f * (ax * LX + ay * LY);          /* (towards the lamp: brightest) */
+                                float lift = 0.04f + 0.6f * std::pow(facing, 3.0f) + 0.2f * std::max(0.0f, ay);   /* (the front edge catches the room) */
+                                cs = { cs.x * 2.0f + lift, cs.y * 2.0f + lift, cs.z * 2.0f + lift * 1.02f };
                             }
                             else {
                                 /* the face: brushed round, so the lamp shows where the rings run across its way */
                                 V3 hv = nrm({ LAMP.x + EYE.x, LAMP.y + EYE.y, LAMP.z + EYE.z });
                                 float hl = std::hypot(hv.x, hv.y), tx = -ay, ty = ax;
                                 float across = hl > 1e-4f ? std::fabs(tx * hv.x + ty * hv.y) / hl : 0.0f;
-                                float bar = std::pow(jmax(0.0f, 1.0f - across), 7.0f) * (0.55f + 0.45f * (1.0f - dist / (Rp * k.rTop)));
-                                float rings = 0.88f + 0.12f * std::sin(dist / Rp * 520.0f + 5.0f * hash2((int)(dist * 0.7f), sd, 3));
-                                float v = (0.028f + 0.11f * bar + 0.07f * softbox(nn)) * rings;
-                                float lampSpot = std::pow(jmax(0.0f, dot3(nn, hv)), 60.0f) * 0.25f;
+                                float bar = std::pow(jmax(0.0f, 1.0f - across), 16.0f) * (0.45f + 0.55f * (1.0f - dist / (Rp * k.rTop)));
+                                float rings = 0.85f + 0.15f * std::sin(dist / Rp * 520.0f + 5.0f * hash2((int)(dist * 0.7f), sd, 3));
+                                float v = (0.010f + 0.16f * bar + 0.035f * softbox(nn)) * rings;
+                                float lampSpot = std::pow(jmax(0.0f, dot3(nn, hv)), 90.0f) * 0.18f;
                                 v += lampSpot;
                                 cs = { v * 0.97f, v * 0.985f, v * 1.0f };
                             }
@@ -752,7 +753,7 @@ void buttonBody(juce::Graphics &g, juce::Rectangle<float> r, int style, bool dow
         const bool printed = vr.nextFloat() < 0.3f;
         const float sink = down ? 0.9f * sc : 0.0f;
         const float shOff = down ? 0.5f : 1.0f;
-        const V3 base = rev2 ? V3{ 0.25f * tone, 0.33f * tone, 0.43f * tone } : dark ? V3{ 0.016f * tone, 0.016f * tone, 0.018f * tone } : V3{ 0.78f * tone, 0.775f * tone * (1.0f - yel * 0.4f), 0.75f * tone * (1.0f - yel) };
+        const V3 base = rev2 ? V3{ 0.25f * tone, 0.33f * tone, 0.43f * tone } : dark ? V3{ 0.024f * tone, 0.024f * tone, 0.026f * tone } : V3{ 0.78f * tone, 0.775f * tone * (1.0f - yel * 0.4f), 0.75f * tone * (1.0f - yel) };
         auto box = [&](float x, float y, float bw, float bh, float br) {
             float qx = std::fabs(x) - (bw - br), qy = std::fabs(y) - (bh - br);
             float o = std::sqrt(jmax(qx, 0.0f) * jmax(qx, 0.0f) + jmax(qy, 0.0f) * jmax(qy, 0.0f));

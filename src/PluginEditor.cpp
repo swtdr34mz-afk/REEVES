@@ -1607,7 +1607,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             rvart::knobBody(g, Knob::capOf(b), seed++, rvart::BLACK);
         }
         else if (dynamic_cast<Btn *>(c) != nullptr)
-            rvart::buttonBody(g, Btn::capOf(b), 2, false, seed++);
+            rvart::buttonBody(g, Btn::capOf(b), 1, false, seed++);
     }
 }
 
