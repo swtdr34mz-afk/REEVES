@@ -4,6 +4,14 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.5.1
+The filter now behaves like the real Rev2's, based on measurements a user made on his Rev2 - thank you!
+- RESONANCE (4-pole) builds up like the Rev2's: gentle in the lower half, then rising steeply; the filter sings on its own only right at the top.
+- RESONANCE in 2-pole mode is now only a slight lift, as on the Rev2.
+- The filter envelope's ATTACK and DECAY have the Rev2's measured times and curves (the decay falls more evenly; at its longest it is about 2 s).
+- ENV AMOUNT reaches as far as the Rev2's (0.96 semitone a step). The factory sounds keep their sweeps.
+- Imported Rev2 SysEx programs get the right cutoff (they were too dark before).
+
 ## 1.5.0
 New: PHONE REMOTE. Click PHONE under MISC PARAMS, switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets layer A's filter, both envelopes and character, Arp / Seq / Unison, glide, HOLD, PANIC and the programs - nothing to install. Windows may ask once about network access: allow it for private networks.
 New: your own phone page: tap EDIT on the phone to choose what is on it - hide controls, add any other control of the plugin, move and rename them, pick knob, fader or list and make your own tabs. Saved on this computer; DEFAULT brings the original page back.

@@ -115,6 +115,48 @@ int main()
         std::printf("  self-oscillation: peak %.2f rms %.3f\n", a.peak, a.rms);
         CHECK(a.rms > 0.02f, "the 4-pole does not self-oscillate (rms %.4f)", a.rms);
     }
+    /* ... and only at the very top (measured on the Rev2: at 90 % it still needs something to ring) */
+    {
+        Engine e;
+        e.prepare(44100.0);
+        Program p;
+        programInit(p);
+        p.layer[0][L_O1_SHAPE] = p.layer[0][L_O2_SHAPE] = SH_OFF;
+        p.layer[0][L_RESO] = 114;
+        p.layer[0][L_CUTOFF] = 90;
+        p.layer[0][L_KEYAMT] = 64;
+        p.layer[0][L_NOISE] = 2;
+        e.setProgram(p);
+        e.noteOn(60, 1.0f);
+        run(e, 44100);
+        Stats a = run(e, 44100);
+        std::printf("  resonance 90 %%: rms %.4f\n", a.rms);
+        CHECK(a.rms < 0.01f, "the 4-pole sings already at 90 %% (rms %.4f)", a.rms);
+    }
+    /* the filter envelope's attack takes the Rev2's measured time (50 %: 366 ms) */
+    {
+        Engine e;
+        e.prepare(48000.0);
+        Program p;
+        programInit(p);
+        p.layer[0][L_CUTOFF] = 0;
+        p.layer[0][L_RESO] = 0;
+        p.layer[0][L_FENV_AMT] = 40;           /* (38 semitones: up to about 185 Hz) */
+        p.layer[0][L_FATT] = 64;
+        p.layer[0][L_FSUS] = 127;
+        p.layer[0][L_ASUS] = 127;
+        p.layer[0][L_AATT] = 0;
+        e.setProgram(p);
+        e.noteOn(36, 1.0f);
+        Stats early = run(e, 1920);              /* the first 40 ms */
+        run(e, 48000 * 3 / 10 - 1920);
+        Stats late = run(e, 4800);               /* 300..400 ms */
+        run(e, 48000);
+        Stats open = run(e, 4800);
+        std::printf("  filter attack 50 %%: rms %.4f -> %.4f -> %.4f\n", early.rms, late.rms, open.rms);
+        CHECK(early.rms < 0.5f * late.rms && late.rms > 0.6f * open.rms, "filter attack time (rms %.4f %.4f %.4f)",
+              early.rms, late.rms, open.rms);
+    }
     /* any buffer size: the same samples */
     {
         Engine a, b;
@@ -308,13 +350,13 @@ int main()
             CHECK(got[0].bank == 2 && got[0].number == 5, "rev2 syx: place");
             CHECK(std::string(p.name) == "Test Patch", "rev2 syx: name '%s'", p.name);
             CHECK(A[L_O1_FREQ] == 36 && A[L_O1_FINE] == 10 && A[L_O1_SHAPE] == 4 && A[L_SYNC] == 1, "rev2 syx: osc");
-            CHECK(A[L_CUTOFF] == 100 && A[L_RESO] == 64 && A[L_FENV_AMT] == 73, "rev2 syx: filter");
+            CHECK(A[L_CUTOFF] == 116 && A[L_RESO] == 64 && A[L_FENV_AMT] == 73, "rev2 syx: filter");
             CHECK(A[L_LFO1 + LFO_FREQ] == 80 && A[L_LFO1 + LFO_DEST] == 11, "rev2 syx: lfo");
             CHECK(A[L_MOD1 + MOD_SRC] == 13 && A[L_MOD1 + MOD_AMT] == -100 && A[L_MOD1 + MOD_DST] == 3, "rev2 syx: mod");
             CHECK(A[L_FX_ON] == 1 && A[L_FX_TYPE] == FX_REVERB, "rev2 syx: fx");
             CHECK(A[L_UNI_MODE] == 17 && A[L_SEQ_TYPE] == ST_POLY && A[L_SEQ_ON] == 0, "rev2 syx: unison, seq");
             CHECK(p.prog[G_LAYER_MODE] == LM_SPLIT && p.prog[G_SPLIT_POINT] == 64, "rev2 syx: split");
-            CHECK(p.layer[1][L_CUTOFF] == 7, "rev2 syx: layer B");
+            CHECK(p.layer[1][L_CUTOFF] == 0, "rev2 syx: layer B");
             CHECK(p.seq[0].gated[0][0] == 30 && p.seq[0].gated[0][1] == GSEQ_RESET, "rev2 syx: gated");
             CHECK(p.seq[0].note[0][0] == 62 && p.seq[0].vel[0][0] == 100 && p.seq[0].note[1][0] == PN_TIE &&
                       p.seq[0].length == 2, "rev2 syx: poly seq");

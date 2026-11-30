@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (REEVES) */
 #include "Rev2Syx.h"
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace rv
@@ -53,7 +54,9 @@ void layerFrom(const uint8_t *b, int16_t *L, SeqData &s)
     set(L_GLIDE, b[19]);
     set(L_PB_RANGE, b[20]);
     set(L_SLOP, b[21]);
-    set(L_CUTOFF, b[22]);
+    /* the Rev2's cutoff is a note (a semitone a step, 60 = 261.6 Hz); REEVES's spreads 0..164 over ten octaves from
+     * 20 Hz: the same frequency */
+    set(L_CUTOFF, std::clamp((int)std::lround(((float)b[22] - 15.487f) / (12.0f * 10.0f / 164.0f)), 0, 164));
     set(L_RESO, b[23]);
     set(L_KEYAMT, b[24]);
     set(L_AUDIOMOD, b[25]);
