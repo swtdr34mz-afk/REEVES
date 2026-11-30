@@ -98,3 +98,5 @@ JUCE 8 comes from GitHub. The engine's tests: `cmake -S tests -B build-tests && 
 ## Licence
 
 MPL-2.0 (LICENSE). Fonts: Fira Sans and Anonymous Pro, SIL Open Font License (fonts/).
+
+- **Tooltips:** hold the mouse over a control: its name and one line on what it does. The **?** opens the manual and switches the tooltips off and on (for all swtdr34mz plugins).
