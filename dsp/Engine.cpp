@@ -79,6 +79,18 @@ inline float envSec(float v) { return v <= 0.0f ? 0.0005f : 0.0005f * std::exp2(
  * in between on a log scale (neither follows one exponential of the knob) */
 static const float FATT_SEC[5] = {0.001f, 0.043f, 0.366f, 3.452f, 14.344f};
 static const float FDEC_SEC[5] = {0.001f, 0.030f, 0.061f, 0.392f, 2.018f};
+/* the amplifier's release, measured (Dafonk's recordings, RELEASE 0 / 23 / 40 / 64 / 96 / 127): the time to -40 dB,
+ * an exponential fall; in between on a log scale. Its decay not measured: the same law */
+static const float AREL_V[6] = {0.0f, 23.0f, 40.0f, 64.0f, 96.0f, 127.0f};
+static const float AREL_SEC[6] = {0.04f, 0.095f, 0.249f, 0.758f, 2.469f, 37.0f};
+inline float arelSec(float v)
+{
+    v = clampf(v, 0.0f, 127.0f);
+    int i = 0;
+    while (i < 4 && v > AREL_V[i + 1])
+        i++;
+    return AREL_SEC[i] * std::pow(AREL_SEC[i + 1] / AREL_SEC[i], (v - AREL_V[i]) / (AREL_V[i + 1] - AREL_V[i]));
+}
 inline float tableSec(const float *t, float v)
 {
     float x = clampf(v, 0.0f, 127.0f) * (4.0f / 127.0f);
@@ -1122,6 +1134,24 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *t
                 e.hi = sus;
         }
         *k = 1.0f - std::exp(-c / (T * sr));
+        return;
+    }
+    if (ei == 1 && (e.st == ES_ATT || e.st == ES_DEC || e.st == ES_REL)) {
+        /* the amplifier's (measured): the attack as the filter's (its table, k 2.5: ATTACK 50 % about 0.4 s, 100 %
+         * about 14 s); decay and release exponential falls (-40 dB at the table's time) */
+        if (e.st == ES_ATT) {
+            mt = v.dst[MD_AENV_ATT] + v.dst[MD_ENV_ATT];
+            float T = tableSec(FATT_SEC, (float)Q[1] + mt);
+            const float c = 2.5f, over = std::exp(-c) / (1.0f - std::exp(-c));
+            *tgt = 1.0f + over;
+            *k = 1.0f - std::exp(-c / (T * sr));
+        } else {
+            bool dec = e.st == ES_DEC;
+            mt = dec ? v.dst[MD_AENV_DEC] + v.dst[MD_ENV_DEC] : v.dst[MD_AENV_REL] + v.dst[MD_ENV_REL];
+            float T = arelSec((float)Q[dec ? 2 : 4] + mt);
+            *tgt = dec ? sus : 0.0f;
+            *k = 1.0f - std::exp(-4.6f / (T * sr));
+        }
         return;
     }
     switch (e.st) {
