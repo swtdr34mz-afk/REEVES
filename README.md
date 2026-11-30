@@ -80,6 +80,13 @@ The factory programs' sequences still play inside the engine, but the VST's pane
 
 **Section zoom:** click a section's name (OSCILLATORS or LOW-PASS FILTER) and that section fills the window, sharp and fully playable. The X, ESC, a click beside it or on its name again brings the whole panel back.
 
+## Phone remote
+
+**PHONE** (under MISC PARAMS, beside UNISON and HOLD): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets layer A's filter, both envelopes and character (shape mods, sub, noise, slop, FX mix, spread, volume), ARP / SEQ / UNISON, detune, glide, HOLD, PANIC and the programs (< >).
+Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
+private networks.
+**EDIT** on the phone makes it your own page: hide controls, add any other control of the plugin, move and rename them, pick knob / fader / list and make your own tabs (saved on this computer; **DEFAULT** brings the original back).
+
 ## Building
 
 ```

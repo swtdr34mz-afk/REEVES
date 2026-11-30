@@ -12,6 +12,7 @@
 #include "Engine.h"
 #include "LowSplit.h"
 #include "Presets.h"
+#include "SwtdRemote.h"
 
 class ReevesProcessor : public juce::AudioProcessor
 {
@@ -137,6 +138,13 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     static void programToXml(const rv::Program &p, juce::XmlElement &x);
     static bool programFromXml(const juce::XmlElement &x, rv::Program &p);
+
+public:
+    /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
+    swtd::remote::Remote remote{"REEVES", juce::Colour(0xffe8382f), this};
+
+private:
+    void setupRemote();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ReevesProcessor)
 };
