@@ -6,6 +6,7 @@ downloads are built into it, and the website and the Discord post follow.
 
 ## 1.5.0
 New: PHONE REMOTE. Click PHONE under MISC PARAMS, switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets layer A's filter, both envelopes and character, Arp / Seq / Unison, glide, HOLD, PANIC and the programs - nothing to install. Windows may ask once about network access: allow it for private networks.
+New: your own phone page: tap EDIT on the phone to choose what is on it - hide controls, add any other control of the plugin, move and rename them, pick knob, fader or list and make your own tabs. Saved on this computer; DEFAULT brings the original page back.
 
 ## 1.4.1
 <!-- no-announce -->
