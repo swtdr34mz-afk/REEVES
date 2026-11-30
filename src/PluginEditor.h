@@ -11,6 +11,7 @@
  * picks a line and VALUE sets it. With the mouse: the wheel over the display is VALUE, a click picks from a list, and
  * the gated sequencer's steps are drawn with the mouse. */
 #pragma once
+#include "TipsText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 #include "SectionZoom.h"
@@ -92,5 +93,8 @@ private:
     juce::SharedResourcePointer<rvui::UiResources> resources;   // (before the panel: freed after it)
     ReevesPanel panel;
     szoom::Driver zoom{*this, panel, (float)ReevesPanel::W, (float)ReevesPanel::H, rvui::col::legend, rvui::col::legend, &panel.sharp};
+    /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
+    swtd::Tips tips { this, "reeves", kTips };
+    swtd::HelpButton help { "reeves" };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ReevesEditor)
 };
