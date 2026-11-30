@@ -1226,10 +1226,17 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         envChunk(v.e[i], i, v, P, &et[i], &ek[i], &el[i]);
     /* the filter: cutoff in its units (0..164 over ten octaves from 20 Hz) */
     float famt = clampf((float)P[L_FENV_AMT] + d[MD_FENV_AMT] + d[MD_ENV_AMT], -127.0f, 127.0f);
-    float cutU = (float)P[L_CUTOFF] + d[MD_CUTOFF] * (164.0f / 127.0f) + v.vel * (float)P[L_FVEL] * 0.6f;
+    /* the knobs themselves eased over about 20 ms: a phone, a controller or a host's automation sends them in steps
+     * (the phone page every 35 ms and more), and a filter jumping several semitones at once crackles */
+    {
+        float ka = v.smOk ? 1.0f - std::exp(-(float)CH / (0.02f * sr)) : 1.0f;
+        v.kCut += ((float)P[L_CUTOFF] - v.kCut) * ka;
+        v.kRes += ((float)P[L_RESO] - v.kRes) * ka;
+    }
+    float cutU = v.kCut + d[MD_CUTOFF] * (164.0f / 127.0f) + v.vel * (float)P[L_FVEL] * 0.6f;
     float oct0 = cutU * (10.0f / 164.0f) + ((float)P[L_KEYAMT] / 64.0f) * (v.p1 - 60.0f) / 12.0f;
     float envOct = famt * (0.96f / 12.0f);   /* (measured: 0.96 semitone a step, 127 opens it 121.9) */
-    float reso = clampf((float)P[L_RESO] + d[MD_RESO], 0.0f, 127.0f) / 127.0f;
+    float reso = clampf(v.kRes + d[MD_RESO], 0.0f, 127.0f) / 127.0f;
     bool pole4 = P[L_POLE4] != 0;
     /* the amplifier */
     float avs = 1.0f - (float)P[L_AVEL] / 127.0f * (1.0f - v.vel);
@@ -1522,9 +1529,18 @@ void Engine::chunk()
         ly.fx.process(bufL[l], bufR[l], CH);
         ly.lastOut = 0.5f * (bufL[l][CH - 1] + bufR[l][CH - 1]);
     }
+    /* a safety at the output: untouched up to -2 dB, then rounded off below full scale, so a big chord with the filter
+     * wide open never clips the host's or the interface's output (which crackles) */
+    auto safe = [](float x) {
+        float a = std::fabs(x);
+        if (a <= 0.8f)
+            return x;
+        float y = 0.8f + 0.2f * std::tanh((a - 0.8f) * 5.0f);
+        return x < 0.0f ? -y : y;
+    };
     for (int s = 0; s < CH; s++) {
-        outL[s] = bufL[0][s] + bufL[1][s];
-        outR[s] = bufR[0][s] + bufR[1][s];
+        outL[s] = safe(bufL[0][s] + bufL[1][s]);
+        outR[s] = safe(bufR[0][s] + bufR[1][s]);
     }
 }
 

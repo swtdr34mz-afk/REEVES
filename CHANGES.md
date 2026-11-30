@@ -4,6 +4,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.6.1
+Fixed: moving CUTOFF or RESONANCE quickly from the phone (or with a controller or automation) no longer crackles while chords are playing - the filter now glides smoothly between the steps. On the phone page, late Wi-Fi messages can no longer make a control jump back.
+Also: big chords with the filter wide open are gently rounded off just below full scale instead of clipping the output.
+
 ## 1.6.0
 New: TOOLTIPS. Hold the mouse over any knob, fader or button: its name and one line on what it does (the same words as in the new manual). New: the ? button: it opens the manual, and switches the tooltips off and on again (for all swtdr34mz plugins at once).
 

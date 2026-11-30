@@ -157,6 +157,29 @@ int main()
         CHECK(early.rms < 0.5f * late.rms && late.rms > 0.6f * open.rms, "filter attack time (rms %.4f %.4f %.4f)",
               early.rms, late.rms, open.rms);
     }
+    /* eight notes, the filter swept wide open and shut in big steps (a phone, a controller): never past full scale */
+    {
+        Engine e;
+        e.prepare(48000.0);
+        Program p;
+        programInit(p);
+        p.layer[0][L_RESO] = 100;
+        e.setProgram(p);
+        const int notes[8] = {48, 52, 55, 60, 64, 67, 72, 76};
+        for (int nt : notes)
+            e.noteOn(nt, 1.0f);
+        float L[64], R[64], pk = 0.0f;
+        for (int b = 0; b < 48000 * 2 / 64; b++) {
+            int sb = (b / 30) * 30;
+            float t = (float)(sb % 600) / 600.0f, tri = t < 0.5f ? t * 2.0f : 2.0f - t * 2.0f;
+            e.setParam(0, L_CUTOFF, (int)(20.0f + 144.0f * tri));
+            e.render(L, R, 64);
+            for (int i = 0; i < 64; i++)
+                pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i])));
+        }
+        std::printf("  eight notes swept: peak %.3f\n", pk);
+        CHECK(pk <= 1.0f, "the output goes past full scale (%.3f)", pk);
+    }
     /* any buffer size: the same samples */
     {
         Engine a, b;
