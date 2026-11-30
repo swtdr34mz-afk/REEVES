@@ -412,8 +412,17 @@ Program level(Program p, int pct)
     return p;
 }
 
+/* The programs were voiced when ENV AMOUNT opened the filter 9 octaves at 127; since the Rev2's measured 0.96
+ * semitone a step (121.9), their sweeps kept as they were */
+Program newEnvAmt(Program p)
+{
+    for (auto &L : p.layer)
+        L[L_FENV_AMT] = (int16_t)std::clamp((int)std::lround(L[L_FENV_AMT] * (9.0 * 12.0 / 127.0) / 0.96), -127, 127);
+    return p;
+}
+
 const Program FACTORY[NFACTORY] = {
-    level(newShape(make(0)), LEVEL[0]),  level(newShape(make(1)), LEVEL[1]),  level(newShape(make(2)), LEVEL[2]),  level(newShape(make(3)), LEVEL[3]),  level(newShape(make(4)), LEVEL[4]),  level(newShape(make(5)), LEVEL[5]),  level(newShape(make(6)), LEVEL[6]),  level(newShape(make(7)), LEVEL[7]),  level(newShape(make(8)), LEVEL[8]),  level(newShape(make(9)), LEVEL[9]),  level(newShape(make(10)), LEVEL[10]),
-    level(newShape(make(11)), LEVEL[11]), level(newShape(make(12)), LEVEL[12]), level(newShape(make(13)), LEVEL[13]), level(newShape(make(14)), LEVEL[14]), level(newShape(make(15)), LEVEL[15]), level(newShape(make(16)), LEVEL[16]), level(newShape(make(17)), LEVEL[17]), level(newShape(make(18)), LEVEL[18]), level(newShape(make(19)), LEVEL[19]), level(newShape(make(20)), LEVEL[20]), level(newShape(make(21)), LEVEL[21]),
-    level(newShape(make(22)), LEVEL[22]), level(newShape(make(23)), LEVEL[23]), level(newShape(make(24)), LEVEL[24]), level(newShape(make(25)), LEVEL[25]), level(newShape(make(26)), LEVEL[26]), level(newShape(make(27)), LEVEL[27]), level(newShape(make(28)), LEVEL[28]), level(newShape(make(29)), LEVEL[29]), level(newShape(make(30)), LEVEL[30]), level(newShape(make(31)), LEVEL[31])};
+    level(newEnvAmt(newShape(make(0))), LEVEL[0]),  level(newEnvAmt(newShape(make(1))), LEVEL[1]),  level(newEnvAmt(newShape(make(2))), LEVEL[2]),  level(newEnvAmt(newShape(make(3))), LEVEL[3]),  level(newEnvAmt(newShape(make(4))), LEVEL[4]),  level(newEnvAmt(newShape(make(5))), LEVEL[5]),  level(newEnvAmt(newShape(make(6))), LEVEL[6]),  level(newEnvAmt(newShape(make(7))), LEVEL[7]),  level(newEnvAmt(newShape(make(8))), LEVEL[8]),  level(newEnvAmt(newShape(make(9))), LEVEL[9]),  level(newEnvAmt(newShape(make(10))), LEVEL[10]),
+    level(newEnvAmt(newShape(make(11))), LEVEL[11]), level(newEnvAmt(newShape(make(12))), LEVEL[12]), level(newEnvAmt(newShape(make(13))), LEVEL[13]), level(newEnvAmt(newShape(make(14))), LEVEL[14]), level(newEnvAmt(newShape(make(15))), LEVEL[15]), level(newEnvAmt(newShape(make(16))), LEVEL[16]), level(newEnvAmt(newShape(make(17))), LEVEL[17]), level(newEnvAmt(newShape(make(18))), LEVEL[18]), level(newEnvAmt(newShape(make(19))), LEVEL[19]), level(newEnvAmt(newShape(make(20))), LEVEL[20]), level(newEnvAmt(newShape(make(21))), LEVEL[21]),
+    level(newEnvAmt(newShape(make(22))), LEVEL[22]), level(newEnvAmt(newShape(make(23))), LEVEL[23]), level(newEnvAmt(newShape(make(24))), LEVEL[24]), level(newEnvAmt(newShape(make(25))), LEVEL[25]), level(newEnvAmt(newShape(make(26))), LEVEL[26]), level(newEnvAmt(newShape(make(27))), LEVEL[27]), level(newEnvAmt(newShape(make(28))), LEVEL[28]), level(newEnvAmt(newShape(make(29))), LEVEL[29]), level(newEnvAmt(newShape(make(30))), LEVEL[30]), level(newEnvAmt(newShape(make(31))), LEVEL[31])};
 } // namespace rv

@@ -86,7 +86,8 @@ public:
 private:
     struct Env {
         float v = 0.0f, dly = 0.0f;
-        uint8_t st = 0;                          /* ES_* */
+        float s0 = 0.0f, lo = -1.0f, hi = 1.0f;  /* where its segment started; the bounds it stops at */
+        uint8_t st = 0, seg = 0;                 /* ES_*; seg: the segment s0 belongs to */
     };
     enum { ES_IDLE, ES_DELAY, ES_ATT, ES_DEC, ES_REL };
 
