@@ -74,7 +74,41 @@ ReevesProcessor::ReevesProcessor()
     loadUserPrograms();
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
+    setupRemote();
 }
+
+/* the phone remote: layer A's filter, envelopes and character, arp / seq / unison / glide, HOLD, PANIC and the
+ * programs (< >) */
+void ReevesProcessor::setupRemote()
+{
+    using K = swtd::remote::Kind;
+    auto a = [](const char *id) { return juce::String("a_") + id; };
+    for (auto [id, label] : {std::pair{"cutoff", "Cutoff"}, {"reso", "Resonance"}, {"fenv_amt", "Env Amount"}, {"keyamt", "Key Amount"},
+                             {"audiomod", "Audio Mod"}, {"osc_mix", "Osc Mix"}})
+        remote.addParam(a(id), label, "FILTER");
+    for (auto [id, label] : {std::pair{"fatt", "F Attack"}, {"fdec", "F Decay"}, {"fsus", "F Sustain"}, {"frel", "F Release"},
+                             {"aatt", "A Attack"}, {"adec", "A Decay"}, {"asus", "A Sustain"}, {"arel", "A Release"}})
+        remote.addParam(a(id), label, "ENVELOPES");
+    for (auto [id, label] : {std::pair{"o1_shmod", "Shape Mod 1"}, {"o2_shmod", "Shape Mod 2"}, {"sub", "Sub Octave"}, {"noise", "Noise"},
+                             {"slop", "Slop"}, {"fx_mix", "FX Mix"}, {"pan_spread", "Pan Spread"}, {"pgm_vol", "Volume"}})
+        remote.addParam(a(id), label, "CHARACTER");
+    remote.addParam(a("arp_on"), "Arp", "PERFORM", K::toggle);
+    remote.addParam(a("seq_on"), "Seq", "PERFORM", K::toggle);
+    remote.addParam(a("unison"), "Unison", "PERFORM", K::toggle);
+    remote.addParam(a("uni_detune"), "Detune", "PERFORM");
+    remote.addParam(a("glide"), "Glide", "PERFORM");
+    remote.addAction("hold", "Hold", "PERFORM", [this] { command(C_HOLD, 0, 0, 0, holdNow.load() ? 0 : 1); }, K::pad);
+    remote.setLitGetter("hold", [this] { return holdNow.load(); });
+    remote.addAction("panic", "Panic", "PERFORM", [this] { command(C_PANIC); }, K::pad);
+    remote.setPresetHooks([this](int d) {
+                              const int n = programCount();
+                              if (n > 0)
+                                  setCurrentProgram((juce::jlimit(0, n - 1, getCurrentProgram()) + d + n) % n);
+                          },
+                          [this] { return programName(); });
+    remote.start();
+}
+
 
 int ReevesProcessor::value(int l, int p) const { return (int)std::lround(lparam[l][p]->convertFrom0to1(lparam[l][p]->getValue())); }
 int ReevesProcessor::progValue(int p) const { return (int)std::lround(pparam[p]->convertFrom0to1(pparam[p]->getValue())); }

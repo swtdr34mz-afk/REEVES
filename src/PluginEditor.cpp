@@ -992,6 +992,9 @@ void Panel::build()
             ->param = P(L_UNISON);
         button(392, 145, [this] { proc.command(ReevesProcessor::C_HOLD, 0, 0, 0, proc.holdNow.load() ? 0 : 1); },
                [this] { return proc.holdNow.load(); });
+        /* PHONE (under MISC PARAMS, in the row of UNISON and HOLD): the phone remote's QR code, lit while it is on */
+        button(468, 145, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 26).withCentre(at(468, 145).toInt())); },
+               [this] { return proc.remote.isEnabled(); });
     }
     /* the display: MISC PARAMS, PARAMETER and VALUE, the OLED, PROGRAM and BANK */
     {
@@ -1308,6 +1311,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     underB(392, 77, "GLIDE");
     underB(320, 145, "UNISON");
     underB(392, 145, "HOLD");
+    underB(468, 145, "PHONE");
     small(C(468, 96, 50, 14), "show", Justification::centred, 8.5f);
     underB(468, 110, "MISC PARAMS", 9.5f);
     under(545, 82, "PARAMETER");
