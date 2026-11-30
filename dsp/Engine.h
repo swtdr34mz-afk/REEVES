@@ -106,6 +106,7 @@ private:
         HalfBand os1, os2;                       /* its 2x and 4x */
         float sm[NSM] = {};                      /* the ramped values, where the last chunk ended */
         bool smOk = false;
+        float kCut = 0.0f, kRes = 0.0f;          /* CUTOFF and RESONANCE eased (smOk: from the start) */
         float dr1 = 0, dr2 = 0, dt1 = 0, dt2 = 0;
         int drn = 0;
         uint32_t seed = 1, age = 0;

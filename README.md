@@ -78,6 +78,8 @@ MODULATION picks the slot, the LFO buttons 1-4 the LFO the knobs show. **Edit La
 
 The factory programs' sequences still play inside the engine, but the VST's panel has no sequencer controls.
 
+**LIGHT and GRAPHICS** (in the top strip): LIGHT opens the lamp - five scenes (STUDIO, DAYLIGHT, EVENING, STAGE, NIGHT), drag the lamp over the small panel (double-click: the scene's own place), WARM / COOL and SOFT / HARD. GRAPHICS HQ lit renders every knob and button its own and finest; off, lighter for slower computers. Both are remembered for every instance.
+
 **Section zoom:** click a section's name (OSCILLATORS or LOW-PASS FILTER) and that section fills the window, sharp and fully playable. The X, ESC, a click beside it or on its name again brings the whole panel back.
 
 ## Phone remote
@@ -98,3 +100,5 @@ JUCE 8 comes from GitHub. The engine's tests: `cmake -S tests -B build-tests && 
 ## Licence
 
 MPL-2.0 (LICENSE). Fonts: Fira Sans and Anonymous Pro, SIL Open Font License (fonts/).
+
+- **Tooltips:** hold the mouse over a control: its name and one line on what it does. The **?** opens the manual and switches the tooltips off and on (for all swtdr34mz plugins).

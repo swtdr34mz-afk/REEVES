@@ -421,8 +421,34 @@ Program newEnvAmt(Program p)
     return p;
 }
 
+/* The programs were voiced when the LFOs' RATE ran 0.022 Hz .. 485 Hz on one exponential; since the Rev2's measured
+ * rates (Engine.cpp, lfoHz) the same RATE is faster below 100. Their rates kept in Hz (the clocked ones as they are) */
+Program newLfoRate(Program p)
+{
+    static const float R[9] = {0.0f, 20.0f, 40.0f, 60.0f, 80.0f, 100.0f, 120.0f, 134.0f, 150.0f};
+    static const float HZ[9] = {0.05f, 0.400f, 1.500f, 3.400f, 5.791f, 14.51f, 46.05f, 102.1f, 250.6f};
+    for (auto &L : p.layer)
+        for (int k = 0; k < 4; k++) {
+            int16_t *Q = L + L_LFO1 + k * LFO_N;
+            if (Q[LFO_CLK])
+                continue;
+            float hz = 0.022f * std::exp2((float)Q[LFO_FREQ] * (14.47f / 150.0f));
+            float v = 0.0f;
+            if (hz >= HZ[8])
+                v = 150.0f;
+            else if (hz > HZ[0]) {
+                int i = 0;
+                while (i < 7 && hz > HZ[i + 1])
+                    i++;
+                v = R[i] + (R[i + 1] - R[i]) * std::log(hz / HZ[i]) / std::log(HZ[i + 1] / HZ[i]);
+            }
+            Q[LFO_FREQ] = (int16_t)std::clamp((int)std::lround(v), 0, 150);
+        }
+    return p;
+}
+
 const Program FACTORY[NFACTORY] = {
-    level(newEnvAmt(newShape(make(0))), LEVEL[0]),  level(newEnvAmt(newShape(make(1))), LEVEL[1]),  level(newEnvAmt(newShape(make(2))), LEVEL[2]),  level(newEnvAmt(newShape(make(3))), LEVEL[3]),  level(newEnvAmt(newShape(make(4))), LEVEL[4]),  level(newEnvAmt(newShape(make(5))), LEVEL[5]),  level(newEnvAmt(newShape(make(6))), LEVEL[6]),  level(newEnvAmt(newShape(make(7))), LEVEL[7]),  level(newEnvAmt(newShape(make(8))), LEVEL[8]),  level(newEnvAmt(newShape(make(9))), LEVEL[9]),  level(newEnvAmt(newShape(make(10))), LEVEL[10]),
-    level(newEnvAmt(newShape(make(11))), LEVEL[11]), level(newEnvAmt(newShape(make(12))), LEVEL[12]), level(newEnvAmt(newShape(make(13))), LEVEL[13]), level(newEnvAmt(newShape(make(14))), LEVEL[14]), level(newEnvAmt(newShape(make(15))), LEVEL[15]), level(newEnvAmt(newShape(make(16))), LEVEL[16]), level(newEnvAmt(newShape(make(17))), LEVEL[17]), level(newEnvAmt(newShape(make(18))), LEVEL[18]), level(newEnvAmt(newShape(make(19))), LEVEL[19]), level(newEnvAmt(newShape(make(20))), LEVEL[20]), level(newEnvAmt(newShape(make(21))), LEVEL[21]),
-    level(newEnvAmt(newShape(make(22))), LEVEL[22]), level(newEnvAmt(newShape(make(23))), LEVEL[23]), level(newEnvAmt(newShape(make(24))), LEVEL[24]), level(newEnvAmt(newShape(make(25))), LEVEL[25]), level(newEnvAmt(newShape(make(26))), LEVEL[26]), level(newEnvAmt(newShape(make(27))), LEVEL[27]), level(newEnvAmt(newShape(make(28))), LEVEL[28]), level(newEnvAmt(newShape(make(29))), LEVEL[29]), level(newEnvAmt(newShape(make(30))), LEVEL[30]), level(newEnvAmt(newShape(make(31))), LEVEL[31])};
+    level(newLfoRate(newEnvAmt(newShape(make(0)))), LEVEL[0]),  level(newLfoRate(newEnvAmt(newShape(make(1)))), LEVEL[1]),  level(newLfoRate(newEnvAmt(newShape(make(2)))), LEVEL[2]),  level(newLfoRate(newEnvAmt(newShape(make(3)))), LEVEL[3]),  level(newLfoRate(newEnvAmt(newShape(make(4)))), LEVEL[4]),  level(newLfoRate(newEnvAmt(newShape(make(5)))), LEVEL[5]),  level(newLfoRate(newEnvAmt(newShape(make(6)))), LEVEL[6]),  level(newLfoRate(newEnvAmt(newShape(make(7)))), LEVEL[7]),  level(newLfoRate(newEnvAmt(newShape(make(8)))), LEVEL[8]),  level(newLfoRate(newEnvAmt(newShape(make(9)))), LEVEL[9]),  level(newLfoRate(newEnvAmt(newShape(make(10)))), LEVEL[10]),
+    level(newLfoRate(newEnvAmt(newShape(make(11)))), LEVEL[11]), level(newLfoRate(newEnvAmt(newShape(make(12)))), LEVEL[12]), level(newLfoRate(newEnvAmt(newShape(make(13)))), LEVEL[13]), level(newLfoRate(newEnvAmt(newShape(make(14)))), LEVEL[14]), level(newLfoRate(newEnvAmt(newShape(make(15)))), LEVEL[15]), level(newLfoRate(newEnvAmt(newShape(make(16)))), LEVEL[16]), level(newLfoRate(newEnvAmt(newShape(make(17)))), LEVEL[17]), level(newLfoRate(newEnvAmt(newShape(make(18)))), LEVEL[18]), level(newLfoRate(newEnvAmt(newShape(make(19)))), LEVEL[19]), level(newLfoRate(newEnvAmt(newShape(make(20)))), LEVEL[20]), level(newLfoRate(newEnvAmt(newShape(make(21)))), LEVEL[21]),
+    level(newLfoRate(newEnvAmt(newShape(make(22)))), LEVEL[22]), level(newLfoRate(newEnvAmt(newShape(make(23)))), LEVEL[23]), level(newLfoRate(newEnvAmt(newShape(make(24)))), LEVEL[24]), level(newLfoRate(newEnvAmt(newShape(make(25)))), LEVEL[25]), level(newLfoRate(newEnvAmt(newShape(make(26)))), LEVEL[26]), level(newLfoRate(newEnvAmt(newShape(make(27)))), LEVEL[27]), level(newLfoRate(newEnvAmt(newShape(make(28)))), LEVEL[28]), level(newLfoRate(newEnvAmt(newShape(make(29)))), LEVEL[29]), level(newLfoRate(newEnvAmt(newShape(make(30)))), LEVEL[30]), level(newLfoRate(newEnvAmt(newShape(make(31)))), LEVEL[31])};
 } // namespace rv

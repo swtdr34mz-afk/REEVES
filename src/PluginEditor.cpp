@@ -4,6 +4,7 @@
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
+#include "ui/Render.h"
 
 using namespace rvui;
 using namespace rv;
@@ -45,21 +46,21 @@ public:
 
     void paint(juce::Graphics &g) override
     {
-        /* the body (scale, ribs, chrome, cap) drawn once at the screen's density and kept; only the line drawn each
-         * time: a knob turned costs a picture and a line (the Mac repaints a lot at once) */
-        float sc = g.getInternalContext().getPhysicalPixelScaleFactor();
+        /* its scale and its body are printed and rendered with the panel (its shadow falls past its bounds): here only
+         * its line, drawn each time */
         auto r = getLocalBounds().toFloat();
-        if (body.isNull() || sc != bodyScale || bipolar != bodyBipolar) {
-            bodyScale = sc;
-            bodyBipolar = bipolar;
-            body = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(r.getWidth() * sc)), juce::jmax(1, (int)std::ceil(r.getHeight() * sc)), true);
-            juce::Graphics bg(body);
-            bg.addTransform(juce::AffineTransform::scale(sc));
-            drawKnob(bg, r, 0.0f, bipolar, endless, false);
-        }
-        g.drawImage(body, r, juce::RectanglePlacement::stretchToFit);
         float pos = endless ? turned * 0.04f : shownPos;
-        drawKnobPointer(g, r, endless ? pos - std::floor(pos) : pos, endless);
+        pos = endless ? pos - std::floor(pos) : pos;
+        rvart::knobPointer(g, capOf(r), endless ? pos : juce::jlimit(0.0f, 1.0f, pos), endless ? 1.0f : 2.4f / juce::MathConstants<float>::pi,
+                           rvart::BLACK, 1 + getX() * 7 + getY() * 131);
+    }
+    /* the knob itself in its square (the scale round it) */
+    bool isEndless() const { return endless; }
+    bool isBipolar() const { return bipolar; }
+    static juce::Rectangle<float> capOf(juce::Rectangle<float> r)
+    {
+        float d = juce::jmin(r.getWidth(), r.getHeight()) * 0.76f;
+        return r.withSizeKeepingCentre(d, d);
     }
     void poll() override
     {
@@ -70,6 +71,8 @@ public:
         bool bip = false;
         if (auto *ip = dynamic_cast<juce::AudioParameterInt *>(p))
             bip = ip->getRange().getStart() < 0;
+        if (bip != bipolar && shownPos >= 0.0f)
+            panel.redrawPanel();                  /* (its '-' and '+' under it) */
         if (pos != shownPos || bip != bipolar) {
             shownPos = pos;
             bipolar = bip;
@@ -186,10 +189,12 @@ private:
     Target target;
     std::function<void(juce::RangedAudioParameter *)> onTouch;
     std::function<void(int)> onTurn;
-    bool endless = false, bipolar = false, bodyBipolar = false, menuClick = false;
-    float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, turned = 0.0f, bodyScale = 0.0f;
-    juce::Image body;
+    bool endless = false, bipolar = false, menuClick = false;
+    float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, turned = 0.0f;
     int startV = 0;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = endless ? nullptr : target(); return f; }
 };
 
 /* ------------------------------------------------------------------------------ a button --- */
@@ -202,25 +207,13 @@ public:
     }
     void paint(juce::Graphics &g) override
     {
-        /* (each look drawn once at the screen's density and kept) */
-        float sc = g.getInternalContext().getPhysicalPixelScaleFactor();
-        int k = (lit ? 1 : 0) | (down ? 2 : 0) | (isMouseOver() ? 4 : 0);
-        auto r = getLocalBounds().toFloat();
-        if (sc != cacheScale) {
-            for (auto &c : cache)
-                c = juce::Image();
-            cacheScale = sc;
-        }
-        if (cache[k].isNull()) {
-            auto big = r.expanded(r.getWidth() * 0.6f, r.getHeight() * 1.2f);
-            cache[k] = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(big.getWidth() * sc)), juce::jmax(1, (int)std::ceil(big.getHeight() * sc)), true);
-            juce::Graphics cg(cache[k]);
-            cg.addTransform(juce::AffineTransform::scale(sc).translated(-big.getX() * sc, -big.getY() * sc));
-            drawButton(cg, r.reduced(1.0f), lit, down, isMouseOver());
-        }
-        auto big = r.expanded(r.getWidth() * 0.6f, r.getHeight() * 1.2f);
-        g.drawImage(cache[k], big, juce::RectanglePlacement::stretchToFit);
+        /* its body is rendered with the panel; here only what changes: lit (the Rev2's button glows red through its
+         * fine grid), pressed, under the mouse */
+        auto cap = capOf(getLocalBounds().toFloat());
+        drawButtonLight(g, cap, lit, down, isMouseOver());
     }
+    static juce::Rectangle<float> capOf(juce::Rectangle<float> r) { return r.reduced(1.0f); }
+    bool isLit() const { return lit; }
     void poll() override
     {
         bool l = isOn ? isOn() : false;
@@ -250,8 +243,10 @@ private:
     std::function<void()> onPress;
     std::function<bool()> isOn;
     bool lit = false, down = false;
-    juce::Image cache[8];
-    float cacheScale = 0.0f;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it, or its printed name */
+    swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; f.label = label; return f; }
+    juce::String label;
 };
 
 /* ----------------------------------------------------------------------------- LEDs --- */
@@ -300,6 +295,13 @@ public:
         pick(bi);
     }
 
+    /* each LED's place on the panel and how lit it is (for its glow in a dim room) */
+    void each(const std::function<void(juce::Point<float>, float)> &f) const
+    {
+        for (int i = 0; i < n; i++)
+            f(centre(i) + getPosition().toFloat(), juce::jmax(0.0f, shown[(size_t)i]));
+    }
+
 private:
     juce::Point<float> centre(int i) const
     {
@@ -312,6 +314,9 @@ private:
     std::function<void(int)> pick;
     bool horizontal;
     std::vector<float> shown;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; return f; }
 };
 
 } // namespace
@@ -524,6 +529,136 @@ private:
     juce::Rectangle<float> stepsArea;
 };
 
+/* ------------------------------------------------------------------------- LIGHT's window --- */
+/* the lamp's place (drag it over the small panel; a double-click: the scene's own place), SCENE (STUDIO, DAYLIGHT,
+ * EVENING, STAGE, NIGHT), WARM / COOL and SOFT / HARD */
+class LightPad : public juce::Component
+{
+public:
+    explicit LightPad(Panel &p) : panel(p)
+    {
+        setSize(300, 196);
+        scene.setButtonText("SCENE");
+        scene.onClick = [this] {
+            panel.applyLight(rvart::scene((rvart::light().scene + 1) % rvart::NSCENES), true);
+            sync();
+        };
+        addAndMakeVisible(scene);
+        for (auto *sl : {&warm, &hard}) {
+            sl->setSliderStyle(juce::Slider::LinearHorizontal);
+            sl->setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+            sl->setRange(0.0, 1.0);
+            addAndMakeVisible(*sl);
+        }
+        warm.onValueChange = [this] {
+            if (syncing) return;
+            auto l = rvart::light();
+            l.warm = 1.0f - 2.0f * (float)warm.getValue();
+            l.custom = true;
+            panel.applyLight(l, false);
+            repaint();
+        };
+        hard.onDragEnd = [this] {
+            auto l = rvart::light();
+            l.hard = (float)hard.getValue();
+            l.custom = true;
+            panel.applyLight(l, true);
+            repaint();
+        };
+        sync();
+    }
+    void resized() override
+    {
+        scene.setBounds(176, 22, 112, 28);
+        warm.setBounds(176, 86, 112, 22);
+        hard.setBounds(176, 140, 112, 22);
+    }
+    void paint(juce::Graphics &g) override
+    {
+        using namespace juce;
+        g.fillAll(Colour(0xff111214));
+        g.setColour(rvui::col::legend);
+        g.setFont(rvui::font(rvui::Face::title, 13.0f));
+        g.drawText("LAMP", pad().withHeight(16.0f).translated(0.0f, -18.0f), Justification::centred, false);
+        g.drawText(juce::String(rvart::sceneName(rvart::light().scene)) + (rvart::light().custom ? " *" : ""),
+                   Rectangle<float>(176.0f, 54.0f, 112.0f, 16.0f), Justification::centred, false);
+        g.drawText("WARM / COOL", Rectangle<float>(176.0f, 70.0f, 112.0f, 16.0f), Justification::centred, false);
+        g.drawText("SOFT / HARD", Rectangle<float>(176.0f, 124.0f, 112.0f, 16.0f), Justification::centred, false);
+        auto r = pad();
+        g.setGradientFill(ColourGradient(Colour(0xff15171b), r.getX(), r.getY(), Colour(0xff23262c), r.getX(), r.getBottom(), false));
+        g.fillRoundedRectangle(r, 6.0f);
+        g.setColour(Colours::black);
+        g.drawRoundedRectangle(r, 6.0f, 1.0f);
+        const auto c = r.getCentre();
+        const float R = r.getWidth() * 0.42f;
+        g.setColour(Colour(0x30dbe9f2));
+        g.drawEllipse(c.x - R, c.y - R, 2 * R, 2 * R, 0.8f);
+        auto mini = Rectangle<float>(R * 1.3f, R * 1.3f * (float)Panel::H / (float)Panel::W).withCentre(c);
+        const auto &L = rvart::light();
+        float u = dragging ? at.x : L.u, v = dragging ? at.y : L.v;
+        float m = jmin(1.0f, std::hypot(u, v));
+        g.setColour(Colour(0x90000000));
+        g.fillRoundedRectangle(mini.translated(-u * (2.0f + 5.0f * m), -v * (2.0f + 5.0f * m)).expanded(0.5f), 1.5f);
+        g.setColour(Colour(0xff26262a));
+        g.fillRoundedRectangle(mini, 1.5f);
+        g.setColour(Colour(0xff6a4428));
+        g.fillRect(mini.withWidth(3.0f));
+        g.fillRect(mini.withLeft(mini.getRight() - 3.0f));
+        auto lp = c + Point<float>(u, v) * R;
+        Colour lc = L.warm >= 0 ? Colours::white.interpolatedWith(Colour(0xffffb060), L.warm) : Colours::white.interpolatedWith(Colour(0xff8cc4ff), -L.warm);
+        g.setGradientFill(ColourGradient(lc.withAlpha(0.55f), lp.x, lp.y, lc.withAlpha(0.0f), lp.x + 12.0f + 6.0f * (1.0f - L.hard), lp.y, true));
+        g.fillEllipse(lp.x - 18, lp.y - 18, 36, 36);
+        g.setColour(lc);
+        g.fillEllipse(lp.x - 3.5f, lp.y - 3.5f, 7.0f, 7.0f);
+    }
+    void mouseDown(const juce::MouseEvent &e) override { move(e.position); }
+    void mouseDrag(const juce::MouseEvent &e) override { move(e.position); }
+    void mouseUp(const juce::MouseEvent &) override
+    {
+        if (!dragging) return;
+        dragging = false;
+        auto l = rvart::light();
+        l.u = at.x;
+        l.v = at.y;
+        l.custom = true;
+        panel.applyLight(l, true);
+        repaint();
+    }
+    void mouseDoubleClick(const juce::MouseEvent &) override
+    {
+        dragging = false;
+        panel.applyLight(rvart::scene(rvart::light().scene), true);
+        sync();
+    }
+
+private:
+    juce::Rectangle<float> pad() const { return {12.0f, 28.0f, 150.0f, 150.0f}; }
+    void move(juce::Point<float> p)
+    {
+        if (!pad().contains(p) && !dragging) return;
+        auto r = pad();
+        auto q = (p - r.getCentre()) / (r.getWidth() * 0.42f);
+        float m = std::hypot(q.x, q.y);
+        if (m > 1.0f) q = q / m;
+        at = q;
+        dragging = true;
+        repaint();
+    }
+    void sync()
+    {
+        syncing = true;
+        warm.setValue(0.5 - 0.5 * rvart::light().warm, juce::dontSendNotification);
+        hard.setValue(rvart::light().hard, juce::dontSendNotification);
+        syncing = false;
+        repaint();
+    }
+    Panel &panel;
+    juce::TextButton scene;
+    juce::Slider warm, hard;
+    juce::Point<float> at;
+    bool dragging = false, syncing = false;
+};
+
 /* ============================================================================ the panel === */
 template <class T, class... A> T *Panel::add(A &&...a)
 {
@@ -538,6 +673,18 @@ template <class T, class... A> T *Panel::add(A &&...a)
 
 Panel::ReevesPanel(ReevesProcessor &p) : proc(p)
 {
+    /* the graphics and the light as they were left (any instance) */
+    rvart::setHQ(winsize::setting("REEVES", "hq", 1.0) > 0.5);
+    {
+        auto l = rvart::scene((int)winsize::setting("REEVES", "lightScene", 0.0));
+        l.u = (float)winsize::setting("REEVES", "lampU", l.u);
+        l.v = (float)winsize::setting("REEVES", "lampV", l.v);
+        l.warm = (float)winsize::setting("REEVES", "lightWarm", l.warm);
+        l.hard = (float)winsize::setting("REEVES", "lightHard", l.hard);
+        l.custom = winsize::setting("REEVES", "lightCustom", 0.0) > 0.5;
+        rvart::setLight(l);
+        rvart::releaseRendered();
+    }
     setLookAndFeel(&look);
     setSize(W, H);
     build();
@@ -1050,6 +1197,23 @@ void Panel::build()
                               std::function<void(int)>(), true);
         act->setBounds(Rectangle<float>(X(1190) - X(1100), 8.0f).withCentre(at(1145, 178)).toNearestInt());
     }
+    /* REEVES' own, in the top strip between the jacks: LIGHT (the lamp, the scene) and GRAPHICS (lit: HQ, finest;
+     * dark: SQ, lighter for slower computers) */
+    {
+        auto *lb = add<Btn>([this] { openLight(); }, [] { return false; });
+        place(lb, 935, 27, BW * 0.8f, BH * 0.8f);
+        lightButton = lb;
+        lb->label = "LIGHT";
+        auto *gb = add<Btn>([this] {
+            bool hq = !rvart::isHQ();
+            rvart::setHQ(hq);
+            winsize::remember("REEVES", {{"hq", hq ? 1.0 : 0.0}});
+            rvart::releaseRendered();
+            redrawPanel();
+        }, [] { return rvart::isHQ(); });
+        place(gb, 1000, 27, BW * 0.8f, BH * 0.8f);
+        gb->label = "GRAPHICS HQ";
+    }
 
     /* LOW FREQUENCY OSCILLATORS */
     {
@@ -1237,6 +1401,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     const float cheek = 42.0f;
     auto face = all.reduced(cheek, 0.0f);
     drawPanelFace(g, face, sc);
+    rvart::lampFalloff(g, face);
     drawWood(g, all.withWidth(cheek), 3);
     drawWood(g, all.withLeft((float)W - cheek), 4);
     for (float x : {cheek, (float)W - cheek}) {
@@ -1250,15 +1415,19 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     /* the jacks' names along the top */
     {
         g.setColour(col::legend.withAlpha(0.85f));
-        g.setFont(font(Face::label, 11.0f));
+        g.setFont(font(Face::label, 12.0f));
         const std::pair<float, const char *> J[] = {{125, "Phones"}, {165, "Left"}, {200, "Right"}, {245, "Left"}, {280, "Right"},
                                                      {585, "Pedal/CV"}, {628, "Sustain"}, {670, "Sequencer"}, {720, "MIDI Thru"},
                                                      {775, "MIDI Out"}, {830, "MIDI In"}, {880, "USB"}, {1060, "AC In"}, {1135, "On/Off"}};
         for (auto &j : J)
             g.drawText(j.second, C(j.first, 30, 70, 11), Justification::centred, false);
-        g.setFont(font(Face::label, 8.0f));
+        g.setFont(font(Face::label, 10.0f));
         g.drawText("MAIN/A OUTPUT", C(183, 42, 100, 10), Justification::centred, false);
         g.drawText("B OUTPUT", C(262, 42, 80, 10), Justification::centred, false);
+        g.setFont(font(Face::title, 10.5f));
+        g.setColour(col::legend);
+        g.drawText("LIGHT", C(935, 41, 70, 12), Justification::centred, false);
+        g.drawText("GRAPHICS HQ", C(1000, 41, 80, 12), Justification::centred, false);
     }
     /* the name: REEVES, wide (its voices outlined under it: paint()) */
     {
@@ -1312,7 +1481,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     underB(320, 145, "UNISON");
     underB(392, 145, "HOLD");
     underB(468, 145, "PHONE");
-    small(C(468, 96, 50, 14), "show", Justification::centred, 8.5f);
+    small(C(468, 96, 50, 14), "show", Justification::centred, 9.0f);
     underB(468, 110, "MISC PARAMS", 9.5f);
     under(545, 82, "PARAMETER");
     under(545, 150, "VALUE");
@@ -1422,7 +1591,27 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         for (float y : {12.0f, (float)H - 12.0f})
             drawScrew(g, {x, y}, 6.0f);
     drawPanelEdge(g, face);
-    drawWear(g, face, 1.0f / sc, {at(520, 382), at(590, 382), at(85, 100), at(708, 82), at(545, 150), at(662, 382), at(880, 225)});
+    std::vector<Rectangle<float>> keepOut;
+    for (auto *c : getChildren())
+        if (c->isVisible())
+            keepOut.push_back(c->getBounds().toFloat());
+    rvart::wear(g, face, 1.0f / sc, {at(520, 382), at(590, 382), at(85, 100), at(708, 82), at(545, 150), at(662, 382), at(880, 225)}, keepOut);
+    rvart::lampReflection(g, face, 1.0f / sc);
+    /* the knobs and the buttons, rendered with their shadows on the sheet (each its own: a little different, its own
+     * use); their lines, lights and presses drawn by themselves on top */
+    int seed = 1;
+    for (auto *c : getChildren()) {
+        if (!c->isVisible())
+            continue;
+        auto b = c->getBounds().toFloat();
+        if (auto *kn = dynamic_cast<Knob *>(c)) {
+            if (!kn->isEndless())
+                drawKnobScale(g, b, kn->isBipolar());
+            rvart::knobBody(g, Knob::capOf(b), seed++, rvart::BLACK);
+        }
+        else if (dynamic_cast<Btn *>(c) != nullptr)
+            rvart::buttonBody(g, Btn::capOf(b), 1, false, seed++);
+    }
 }
 
 void Panel::paint(juce::Graphics &g)
@@ -1455,6 +1644,78 @@ void Panel::paint(juce::Graphics &g)
         g.strokePath(p, PathStrokeType(1.6f));
         g.setFont(font(Face::title, 15.0f));
         g.drawText("VOICE", Rectangle<float>(X(933) + w + 8.0f, Y(117) + 4.0f, 80.0f, 18.0f), Justification::centredLeft, false);
+    }
+}
+
+void Panel::applyLight(const rvart::Light &l, bool render)
+{
+    rvart::setLight(l);
+    if (render) {
+        rvart::releaseRendered();
+        background = juce::Image();
+    }
+    winsize::remember("REEVES", {{"lightScene", (double)l.scene}, {"lampU", (double)l.u}, {"lampV", (double)l.v}, {"lightWarm", (double)l.warm},
+                                 {"lightHard", (double)l.hard}, {"lightCustom", l.custom ? 1.0 : 0.0}});
+    repaint();
+}
+
+void Panel::openLight()
+{
+    auto pad = std::make_unique<LightPad>(*this);
+    auto where = lightButton != nullptr ? lightButton->getScreenBounds() : getScreenBounds().withSize(20, 20);
+    juce::CallOutBox::launchAsynchronously(std::move(pad), where, nullptr);
+}
+
+/* over everything: the light's colour (a pool round the lamp), the room's dark, the corners, and in a dim room the
+ * LEDs', the lit buttons' and the display's glow on the black */
+void Panel::paintOverChildren(juce::Graphics &g)
+{
+    using juce::Colour;
+    const auto &L = rvart::light();
+    const auto r = juce::Rectangle<float>(0, 0, (float)W, (float)H);
+    const float m = juce::jmin(1.0f, std::hypot(L.u, L.v));
+    const juce::Point<float> pool(r.getCentreX() + L.u * (float)W * 0.42f, r.getCentreY() + L.v * (float)H * 0.55f);
+    if (std::abs(L.warm) > 0.01f) {
+        Colour tc = L.warm > 0 ? Colour(0xffff9440) : Colour(0xff4f98ff);
+        float a = std::abs(L.warm);
+        g.setGradientFill(juce::ColourGradient(tc.withAlpha(0.10f * a), pool.x, pool.y, tc.withAlpha(0.03f * a), pool.x + (float)W * 0.9f, pool.y, true));
+        g.fillRect(r);
+    }
+    if (L.room < 0.999f) {
+        float d = 1.0f - L.room;
+        g.setGradientFill(juce::ColourGradient(Colour(0xff050404).withAlpha(juce::jmin(0.5f, d * 0.45f)), pool.x, pool.y,
+                                               Colour(0xff050404).withAlpha(juce::jmin(0.9f, d * 1.18f)), pool.x + (float)W * (0.55f + 0.3f * (1.0f - m)), pool.y, true));
+        g.fillRect(r);
+    }
+    if (L.vignette > 0.001f) {
+        juce::ColourGradient vg(Colour(0x00000000), r.getCentreX(), r.getCentreY(), Colour(0xff000000).withAlpha(L.vignette * 0.55f),
+                                r.getCentreX() + (float)W * 0.62f, r.getCentreY(), true);
+        vg.addColour(0.55, Colour(0x00000000));
+        g.setGradientFill(vg);
+        g.fillRect(r);
+    }
+    const float dark = 1.0f - L.room;
+    if (dark > 0.05f) {
+        auto glow = [&](juce::Point<float> p, float lvl, float size) {
+            if (lvl < 0.05f) return;
+            float rad = size + 16.0f * dark;
+            g.setGradientFill(juce::ColourGradient(Colour(0xffff3a1e).withAlpha(juce::jmin(1.0f, 0.5f * lvl * dark)), p.x, p.y, Colour(0x00ff3a1e), p.x + rad, p.y, true));
+            g.fillEllipse(p.x - rad, p.y - rad, 2 * rad, 2 * rad);
+        };
+        for (auto *c : getChildren()) {
+            if (auto *l = dynamic_cast<Leds *>(c))
+                l->each([&](juce::Point<float> p, float v) { glow(p, v, 7.0f); });
+            else if (auto *b = dynamic_cast<Btn *>(c)) {
+                if (b->isLit())
+                    glow(b->getBounds().toFloat().getCentre(), 1.0f, 16.0f);
+            }
+        }
+        if (oledView != nullptr) {
+            auto db = oledView->getBounds().toFloat();
+            g.setGradientFill(juce::ColourGradient(Colour(0xffbfe4ff).withAlpha(0.14f * dark), db.getCentreX(), db.getCentreY(), Colour(0x00bfe4ff),
+                                                   db.getCentreX() + db.getWidth() * 0.75f, db.getCentreY(), true));
+            g.fillRect(db.expanded(90.0f));
+        }
     }
 }
 
@@ -1494,10 +1755,19 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     s = juce::jlimit(0.45, fit, s);
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
+    addAndMakeVisible(help);
+    help.place(0.35f, 0.028f, 0.012f);
+    tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
+        juce::ignoreUnused(c, pt);
+        swtd::Found f;
+        if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
+        return f;
+    });
 }
 
 void ReevesEditor::resized()
 {
+    help.place(0.35f, 0.028f, 0.012f);
     float s = (float)getWidth() / (float)ReevesPanel::W;
     zoom.resized();                          /* (the panel's scale, or the zoomed section's) */
     if (!sized)
