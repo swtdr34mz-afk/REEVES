@@ -24,7 +24,7 @@ public:
     {
         sr = sampleRate;
         dlN = 1;
-        while (dlN < (int)(sr * 1.05f) + 8)
+        while (dlN < (int)(sr * 1.55f) + 8)
             dlN <<= 1;
         dl[0].assign((size_t)dlN, 0.0f);
         dl[1].assign((size_t)dlN, 0.0f);
@@ -173,12 +173,19 @@ private:
         if (synced) {
             int k = (int)(sP1 * 11.0f / 256.0f);
             float t = DLY_BEATS[k < 0 ? 0 : k > 10 ? 10 : k] * 60.0f / bpm;
-            while (t > 1.0f)
+            while (t > maxTime())
                 t *= 0.5f;
             return t;
         }
-        return 0.002f + sP1 * (0.998f / 255.0f);
+        /* the Rev2's times, measured: straight lines over TIME (0..255) */
+        float x = sP1 / 255.0f;
+        if (type == FX_DDL_STEREO)
+            return 0.00287f + 0.72453f * x;
+        if (type == FX_BBD)
+            return 0.1876f + 1.3003f * x;
+        return 0.00287f + 1.45013f * x;
     }
+    float maxTime() const { return type == FX_DDL_STEREO ? 0.7274f : type == FX_BBD ? 1.4879f : 1.453f; }
 
     void run(float x0, float x1, float &yl, float &yr)
     {
@@ -200,19 +207,26 @@ private:
                 d *= 1.0f + 0.0025f * std::sin(bbdWob);
             }
             d = clampf(d, 2.0f, (float)dlN - 4.0f);
+            /* the echoes' tone, measured: a low-pass at about 7.5 kHz (mono), 5.6 kHz (DDL), 5.9 kHz (BBD) */
+            const float eck = 1.0f - std::exp(-2.0f * PI * (type == FX_DELAY_MONO ? 7500.0f : type == FX_DDL_STEREO ? 5600.0f : 5900.0f) * isr);
             if (type == FX_DELAY_MONO) {
                 float in = 0.5f * (x0 + x1), y = rd(dl[0], dlN, dlW, d);
+                bbdLp[0] += (y - bbdLp[0]) * eck;
+                y = bbdLp[0];
                 dl[0][(size_t)dlW] = in + softT(y * fb);
                 yl = yr = y;
             } else if (type == FX_DDL_STEREO) {                     /* ping-pong */
                 float a = rd(dl[0], dlN, dlW, d), b = rd(dl[1], dlN, dlW, d);
+                bbdLp[0] += (a - bbdLp[0]) * eck;
+                bbdLp[1] += (b - bbdLp[1]) * eck;
+                a = bbdLp[0];
+                b = bbdLp[1];
                 dl[0][(size_t)dlW] = 0.5f * (x0 + x1) + b * fb;
                 dl[1][(size_t)dlW] = a * fb;
                 yl = a;
                 yr = b;
             } else {                                               /* BBD: dark and darker with time, saturating */
-                float fc = clampf(9000.0f - dlTime[0] * 6500.0f, 1800.0f, 9000.0f);
-                float k = 1.0f - std::exp(-2.0f * PI * fc * isr);
+                float k = eck;
                 for (int c = 0; c < 2; c++) {
                     float y = rd(dl[c], dlN, dlW, d * (c ? 1.012f : 1.0f));
                     bbdLp[c] += (y - bbdLp[c]) * k;
@@ -227,8 +241,15 @@ private:
         case FX_CHORUS:
         case FX_FLANGER1:
         case FX_FLANGER2: {
-            float rate = type == FX_CHORUS ? 0.05f + std::pow(sP1 / 255.0f, 2.0f) * 8.0f
-                                           : 0.02f + std::pow(sP1 / 255.0f, 2.0f) * 6.0f;
+            float rate;
+            if (type == FX_CHORUS) {                                /* (measured: 1.84 / 3.16 / 3.66 Hz at 50 / 75 / 100 %;
+                                                                       below 50 % not measured: 0.1 and 0.5 Hz assumed) */
+                static const float HZ[5] = {0.1f, 0.5f, 1.84f, 3.16f, 3.66f};
+                float x = clampf(sP1 / 255.0f, 0.0f, 1.0f) * 4.0f;
+                int i = x >= 3.0f ? 3 : (int)x;
+                rate = HZ[i] * std::pow(HZ[i + 1] / HZ[i], x - (float)i);
+            } else
+                rate = 0.02f + std::pow(sP1 / 255.0f, 2.0f) * 6.0f;
             float depth = sP2 / 127.0f;
             lfoPh += rate * isr;
             if (lfoPh >= 1.0f)
@@ -237,9 +258,12 @@ private:
             md[0][(size_t)mdW] = x0 + (type != FX_CHORUS ? fbS[0] : 0.0f);
             md[1][(size_t)mdW] = x1 + (type != FX_CHORUS ? fbS[1] : 0.0f);
             if (type == FX_CHORUS) {
-                float base = 0.007f * sr, sw = (0.0005f + 0.006f * depth) * sr;
-                yl = rd(md[0], mdN, mdW, base + sw * ml);
-                yr = rd(md[1], mdN, mdW, base + sw * mr);
+                /* the Rev2's chorus, measured: a triangle, left and right 180 degrees apart, the depth a straight line
+                 * (8.8 ms peak to peak at full); the base delay (8 ms) not measured */
+                float tri = lfoPh < 0.5f ? 2.0f * lfoPh : 2.0f - 2.0f * lfoPh;
+                float base = 0.008f * sr, sw = 0.0088f * depth * sr;
+                yl = rd(md[0], mdN, mdW, base + sw * (tri - 0.5f));
+                yr = rd(md[1], mdN, mdW, base + sw * (0.5f - tri));
             } else {
                 bool tz = type == FX_FLANGER1;
                 float fb = tz ? 0.86f : 0.6f;
