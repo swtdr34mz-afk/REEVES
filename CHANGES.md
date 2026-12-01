@@ -4,6 +4,12 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.7.6
+REEVES gets its own look:
+- Its own lettering for the name and the voices, amber accents on the section frames.
+- End cheeks of dark brushed aluminium instead of wood.
+- The hardware's jack labels along the top are gone (a plugin has no jacks).
+
 ## 1.7.5
 <!-- no-announce -->
 - A preset has a new name (same sound): Orakel Strings.

@@ -1402,8 +1402,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     auto face = all.reduced(cheek, 0.0f);
     drawPanelFace(g, face, sc);
     rvart::lampFalloff(g, face);
-    drawWood(g, all.withWidth(cheek), 3);
-    drawWood(g, all.withLeft((float)W - cheek), 4);
+    drawMetalCheek(g, all.withWidth(cheek), false, 3);
+    drawMetalCheek(g, all.withLeft((float)W - cheek), true, 4);
     for (float x : {cheek, (float)W - cheek}) {
         bool left = x < 100.0f;
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.55f), x, 0.0f, Colours::transparentBlack, x + (left ? 12.0f : -12.0f), 0.0f, false));
@@ -1412,36 +1412,22 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     auto R = [](float x0, float y0, float x1, float y1) { return Rectangle<float>(X(x0), Y(y0), X(x1) - X(x0), Y(y1) - Y(y0)); };
     auto C = [](float px, float py, float w, float h) { return Rectangle<float>(w, h).withCentre(at(px, py)); };
 
-    /* the jacks' names along the top */
+    /* REEVES' own controls in the top strip (no copy of the hardware's jack legends: a plugin has no jacks) */
     {
-        g.setColour(col::legend.withAlpha(0.85f));
-        g.setFont(font(Face::label, 13.0f));
-        const std::pair<float, const char *> J[] = {{125, "Phones"}, {165, "Left"}, {200, "Right"}, {245, "Left"}, {280, "Right"},
-                                                     {585, "Pedal/CV"}, {628, "Sustain"}, {670, "Sequencer"}, {720, "MIDI Thru"},
-                                                     {775, "MIDI Out"}, {830, "MIDI In"}, {880, "USB"}, {1060, "AC In"}, {1135, "On/Off"}};
-        for (auto &j : J)
-            g.drawText(j.second, C(j.first, 30, 70, 11), Justification::centred, false);
-        g.setFont(font(Face::label, 11.0f));
-        g.drawText("MAIN/A OUTPUT", C(183, 42, 100, 10), Justification::centred, false);
-        g.drawText("B OUTPUT", C(262, 42, 80, 10), Justification::centred, false);
         g.setFont(font(Face::title, 10.5f));
         g.setColour(col::legend);
         g.drawText("LIGHT", C(935, 41, 70, 12), Justification::centred, false);
         g.drawText("GRAPHICS HQ", C(1000, 41, 80, 12), Justification::centred, false);
     }
-    /* the name: REEVES, wide (its voices outlined under it: paint()) */
+    /* the name: REEVES in its own lettering (spaced capitals, a fine accent line under it; its voices: paint()) */
     {
-        auto f = font(Face::logo, 44.0f);
-        GlyphArrangement ga;
-        ga.addLineOfText(f, "REEVES", 0.0f, 0.0f);
-        Path p;
-        ga.createPath(p);
-        auto b = p.getBounds();
-        auto dst = R(932, 82, 1188, 110);
-        p.applyTransform(AffineTransform::translation(-b.getX(), -b.getY()).scaled(dst.getWidth() / b.getWidth(), dst.getHeight() / b.getHeight())
-                             .translated(dst.getX(), dst.getY()));
+        auto f = font(Face::title, 46.0f).withExtraKerningFactor(0.22f);
+        auto dst = R(932, 80, 1188, 112);
         g.setColour(col::legend);
-        g.fillPath(p);
+        g.setFont(f);
+        g.drawText("REEVES", dst, Justification::centredLeft, false);
+        g.setColour(col::accent);
+        g.fillRect(Rectangle<float>(dst.getX() + 2.0f, dst.getBottom() + 4.0f, dst.getWidth() * 0.62f, 2.0f));
     }
 
     auto under = [&](float px, float py, const char *t, float size = 10.5f) {
@@ -1465,7 +1451,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         auto f = font(Face::title, 16.5f).withExtraKerningFactor(0.05f);
         auto r = R(130, 54, 265, 66);
         float tw = textWidth(f, "MODULATION");
-        g.setColour(col::frame);
+        g.setColour(col::accent);
         g.fillRect(Rectangle<float>(r.getX(), r.getCentreY() - 0.8f, (r.getWidth() - tw) * 0.5f - 6.0f, 1.6f));
         g.fillRect(Rectangle<float>(r.getCentreX() + tw * 0.5f + 6.0f, r.getCentreY() - 0.8f, (r.getWidth() - tw) * 0.5f - 6.0f, 1.6f));
         g.setColour(col::legend);
@@ -1628,22 +1614,13 @@ void Panel::paint(juce::Graphics &g)
     }
     g.drawImage(background, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
     sharp.draw(g, sc, backgroundScale, [this](juce::Graphics &zg, float d) { paintBackground(zg, d); });
-    /* the voices, outlined under the name (as the Rev2's model) */
+    /* the voices, under the name: plain, in the accent colour */
     {
         using namespace juce;
         bool sixteen = proc.apvts.getRawParameterValue("voices")->load() > 0.5f;
-        auto f = font(Face::logo, 30.0f);
-        GlyphArrangement ga;
-        ga.addLineOfText(f, sixteen ? "16" : "8", 0.0f, 0.0f);
-        Path p;
-        ga.createPath(p);
-        auto b = p.getBounds();
-        float w = sixteen ? 56.0f : 27.0f, h = 24.0f;
-        p.applyTransform(AffineTransform::translation(-b.getX(), -b.getY()).scaled(w / b.getWidth(), h / b.getHeight()).translated(X(933), Y(117)));
-        g.setColour(col::legend);
-        g.strokePath(p, PathStrokeType(1.6f));
-        g.setFont(font(Face::title, 15.0f));
-        g.drawText("VOICE", Rectangle<float>(X(933) + w + 8.0f, Y(117) + 4.0f, 80.0f, 18.0f), Justification::centredLeft, false);
+        g.setColour(col::accent);
+        g.setFont(font(Face::title, 17.0f).withExtraKerningFactor(0.12f));
+        g.drawText(sixteen ? "16 VOICES" : "8 VOICES", Rectangle<float>(X(933), Y(117) + 2.0f, 200.0f, 22.0f), Justification::centredLeft, false);
     }
 }
 

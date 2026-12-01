@@ -297,7 +297,7 @@ void drawSection(juce::Graphics &g, juce::Rectangle<float> r, const juce::String
         p.lineTo(gl, r.getY());
     else
         p.closeSubPath();
-    g.setColour(col::frame);
+    g.setColour(col::accent);                /* (REEVES' own: the frames in its amber accent, the names white) */
     g.strokePath(p, PathStrokeType(1.6f));
     if (title.isNotEmpty()) {
         g.setColour(col::legend);
@@ -491,6 +491,60 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
 }
 
 /* a panel screw: a dome of dull steel, its slot worn a little by screwdrivers */
+/* An end cheek of bead-blasted, dark anodised aluminium (REEVES' own, no wood): a fine vertical brushing, the lamp's
+ * soft sheen down it, a polished chamfer on the edge towards the panel and on the outer edge, two countersunk screws, a
+ * few hairline marks. right: which side (the chamfers mirrored) */
+void drawMetalCheek(juce::Graphics &g, juce::Rectangle<float> r, bool right, int seed)
+{
+    using namespace juce;
+    Random rnd(seed * 811 + 5);
+    ColourGradient base(Colour(0xff4a4b4f), r.getX(), r.getY(), Colour(0xff26272a), r.getX(), r.getBottom(), false);
+    base.addColour(0.35, Colour(0xff3d3e42));
+    g.setGradientFill(base);
+    g.fillRect(r);
+    /* the brushing: fine vertical streaks, lighter and darker */
+    for (int i = 0; i < (int)(r.getWidth() * 3.0f); i++) {
+        float x = r.getX() + rnd.nextFloat() * r.getWidth();
+        float y0 = r.getY() + rnd.nextFloat() * r.getHeight() * 0.6f, len = r.getHeight() * (0.2f + 0.8f * rnd.nextFloat());
+        bool lite = rnd.nextBool();
+        g.setColour((lite ? Colours::white : Colours::black).withAlpha(lite ? 0.025f + 0.04f * rnd.nextFloat() : 0.06f + 0.08f * rnd.nextFloat()));
+        g.fillRect(x, y0, 0.6f + 0.6f * rnd.nextFloat(), len);
+    }
+    /* the lamp's sheen: a broad soft band across the upper part, brighter on the left cheek (the lamp is up-left) */
+    ColourGradient sheen(Colours::white.withAlpha(0.0f), r.getX(), r.getY() + r.getHeight() * 0.05f, Colours::white.withAlpha(0.0f), r.getX(),
+                         r.getY() + r.getHeight() * 0.55f, false);
+    sheen.addColour(0.35, Colours::white.withAlpha(right ? 0.05f : 0.11f));
+    g.setGradientFill(sheen);
+    g.fillRect(r);
+    /* the chamfers: a bright polished edge where it meets the panel and on the outside, a dark seam beyond */
+    float inner = right ? r.getX() : r.getRight(), outer = right ? r.getRight() : r.getX(), dir = right ? 1.0f : -1.0f;
+    for (int i = 0; i < 3; i++) {
+        float a = 0.38f - 0.11f * (float)i;
+        g.setColour(Colour(0xffe8e6e0).withAlpha(a * (right ? 0.7f : 1.0f)));
+        g.fillRect(Rectangle<float>(inner + dir * (1.0f + (float)i) - (right ? 0.0f : 1.0f), r.getY(), 1.0f, r.getHeight()));
+        g.setColour(Colour(0xffe8e6e0).withAlpha(a * 0.5f));
+        g.fillRect(Rectangle<float>(outer - dir * (2.0f + (float)i) - (right ? 1.0f : 0.0f), r.getY(), 1.0f, r.getHeight()));
+    }
+    g.setColour(Colours::black.withAlpha(0.7f));
+    g.fillRect(Rectangle<float>(right ? r.getX() : r.getRight() - 1.0f, r.getY(), 1.0f, r.getHeight()));
+    g.fillRect(Rectangle<float>(right ? r.getRight() - 1.0f : r.getX(), r.getY(), 1.0f, r.getHeight()));
+    /* the top and bottom ends a hair darker (the edges rounded off) */
+    g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.35f), 0, r.getY(), Colours::transparentBlack, 0, r.getY() + 10.0f, false));
+    g.fillRect(r.withHeight(10.0f));
+    g.setGradientFill(ColourGradient(Colours::transparentBlack, 0, r.getBottom() - 12.0f, Colours::black.withAlpha(0.45f), 0, r.getBottom(), false));
+    g.fillRect(r.withTop(r.getBottom() - 12.0f));
+    /* a few hairline marks of use */
+    for (int i = 0; i < 4; i++) {
+        float x = r.getX() + 6.0f + rnd.nextFloat() * (r.getWidth() - 12.0f), y = r.getY() + 30.0f + rnd.nextFloat() * (r.getHeight() - 60.0f);
+        float ang = -0.4f + rnd.nextFloat() * 0.8f, len = 4.0f + rnd.nextFloat() * 12.0f;
+        g.setColour(Colours::white.withAlpha(0.10f + 0.08f * rnd.nextFloat()));
+        g.drawLine(x, y, x + std::sin(ang) * len, y + std::cos(ang) * len, 0.6f);
+    }
+    /* two countersunk screws */
+    for (float fy : {0.12f, 0.88f})
+        drawScrew(g, {r.getCentreX(), r.getY() + r.getHeight() * fy}, 5.0f);
+}
+
 void drawScrew(juce::Graphics &g, juce::Point<float> c, float rr)
 {
     using namespace juce;
