@@ -13,7 +13,7 @@ namespace rvui
 namespace col
 {
 const juce::Colour panelTop{0xff19191b}, panelBottom{0xff111112}, frame{0xffe9e8e4}, legend{0xfff4f3ef},
-    dim{0xff9a9a96}, redLed{0xffff2d1c}, oledBg{0xff030406}, oled{0xffd8ecff}, oledDim{0xff5b6b7a};
+    dim{0xff9a9a96}, accent{0xffd49a3c}, redLed{0xffff2d1c}, oledBg{0xff030406}, oled{0xffd8ecff}, oledDim{0xff5b6b7a};
 }
 
 enum class Face { label, title, logo, mono };
@@ -58,5 +58,7 @@ void drawPanelEdge(juce::Graphics &, juce::Rectangle<float> r);
 void drawWear(juce::Graphics &, juce::Rectangle<float> r, float px, const std::vector<juce::Point<float>> &played);
 void drawScrew(juce::Graphics &, juce::Point<float> c, float r);
 void drawWood(juce::Graphics &, juce::Rectangle<float> r, int seed);
+/* an end cheek of dark anodised, brushed aluminium (right: the right one) */
+void drawMetalCheek(juce::Graphics &, juce::Rectangle<float> r, bool right, int seed);
 void drawTag(juce::Graphics &, juce::Rectangle<float> r);
 } // namespace rvui
