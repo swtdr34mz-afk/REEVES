@@ -1,7 +1,7 @@
 # REEVES for the MPC
 
 The REEVES synth as a plugin for Akai MPC standalone hardware: the same engine as the REEVES VST3, built with Akai's
-MPC Plugin SDK. A bi-timbral polysynth in the manner of the Sequential Prophet Rev2: two oscillators per voice
+MPC Plugin SDK. A bi-timbral polysynth in the spirit of the Sequential Prophet Rev2: two oscillators per voice
 (sawtooth, saw+tri, triangle, pulse, each with SHAPE MOD), sub octave, noise, sync, a Curtis-style 4-pole / 2-pole
 low-pass, three DADSR envelopes, four LFOs, eight modulation slots, an effect per layer, the arp, the poly and gated
 sequencers of the 32 factory programs, unison with chord memory, STACK and SPLIT, 8 or 16 voices.
