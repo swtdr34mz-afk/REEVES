@@ -1415,13 +1415,13 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     /* the jacks' names along the top */
     {
         g.setColour(col::legend.withAlpha(0.85f));
-        g.setFont(font(Face::label, 12.0f));
+        g.setFont(font(Face::label, 13.0f));
         const std::pair<float, const char *> J[] = {{125, "Phones"}, {165, "Left"}, {200, "Right"}, {245, "Left"}, {280, "Right"},
                                                      {585, "Pedal/CV"}, {628, "Sustain"}, {670, "Sequencer"}, {720, "MIDI Thru"},
                                                      {775, "MIDI Out"}, {830, "MIDI In"}, {880, "USB"}, {1060, "AC In"}, {1135, "On/Off"}};
         for (auto &j : J)
             g.drawText(j.second, C(j.first, 30, 70, 11), Justification::centred, false);
-        g.setFont(font(Face::label, 10.0f));
+        g.setFont(font(Face::label, 11.0f));
         g.drawText("MAIN/A OUTPUT", C(183, 42, 100, 10), Justification::centred, false);
         g.drawText("B OUTPUT", C(262, 42, 80, 10), Justification::centred, false);
         g.setFont(font(Face::title, 10.5f));
@@ -1452,7 +1452,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         auto c = at(px, py);
         drawLegend(g, t, Rectangle<float>(c.x - 52.0f, c.y + 13.0f, 104.0f, 17.0f), juce::jmax(10.0f, size) * FS);
     };
-    auto small = [&](Rectangle<float> r, const char *t, Justification j = Justification::centredLeft, float size = 9.0f) {
+    auto small = [&](Rectangle<float> r, const char *t, Justification j = Justification::centredLeft, float size = 10.0f) {   /* (the LED lists: readable on 1080p) */
         g.setFont(font(Face::title, size * FS));
         g.setColour(col::legend);
         g.drawText(t, r, j, false);
@@ -1481,7 +1481,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     underB(320, 145, "UNISON");
     underB(392, 145, "HOLD");
     underB(468, 145, "PHONE");
-    small(C(468, 96, 50, 14), "show", Justification::centred, 9.0f);
+    small(C(468, 96, 50, 14), "show", Justification::centred, 9.8f);
     underB(468, 110, "MISC PARAMS", 9.5f);
     under(545, 82, "PARAMETER");
     under(545, 150, "VALUE");
@@ -1512,7 +1512,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             g.drawText(String(k + 1), C(66, by[k], 16, 16), Justification::centred, false);
         underB(128, 222, "SHAPE");
         for (int i = 0; i < NLFOSHAPE; i++)
-            small(Rectangle<float>(X(150) + 9.0f, Y(196) - LS * 0.5f + LS * (float)i, 80.0f, LS), LFOSHAPE_NAME[i], Justification::centredLeft, 8.5f);
+            small(Rectangle<float>(X(150) + 9.0f, Y(196) - LS * 0.5f + LS * (float)i, 80.0f, LS), LFOSHAPE_NAME[i], Justification::centredLeft, 9.8f);
         under(222, 225, "FREQUENCY", 10.0f);
         underB(268, 222, "CLK SYNC", 9.0f);
         under(145, 292, "DESTINATION", 10.0f);
@@ -1573,7 +1573,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         const char *SN[4] = {"Sawtooth", "Saw+Tri", "Triangle", "Pulse"};
         for (float py : {355.0f, 421.0f})
             for (int i = 0; i < 4; i++)
-                small(Rectangle<float>(X(227) + 9.0f, Y(py) - LS * 0.5f + LS * (float)i, 80.0f, LS), SN[i], Justification::centredLeft, 8.5f);
+                small(Rectangle<float>(X(227) + 9.0f, Y(py) - LS * 0.5f + LS * (float)i, 80.0f, LS), SN[i], Justification::centredLeft, 9.8f);
     }
     /* LOW-PASS FILTER */
     {
