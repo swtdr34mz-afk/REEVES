@@ -136,7 +136,7 @@ Program make(int i)
         return b;
     }
     case 2: {
-        B b("Prophet Strings");
+        B b("Orakel Strings");
         b.set({{L_O1_SHAPE, SH_SAW}, {L_O1_SHMOD, 30}, {L_O2_SHAPE, SH_PULSE}, {L_O2_SHMOD, 40}, {L_O2_FINE, 6},
                {L_OSC_MIX, 70}, {L_SLOP, 30}, {L_CUTOFF, 96}, {L_RESO, 10}, {L_FENV_AMT, 22}, {L_FATT, 80},
                {L_FDEC, 90}, {L_FSUS, 90}, {L_FREL, 90}, {L_AATT, 78}, {L_ASUS, 127}, {L_AREL, 92}, {L_KEYAMT, 48},

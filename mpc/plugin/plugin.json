@@ -10,7 +10,7 @@
   "category": "Synth",
   "file32": "VST/reeves-arm32.so",
   "file64": "VST/reeves-arm64.so",
-  "description": "REEVES: an 8- or 16-voice bi-timbral poly in the style of the Prophet Rev2. Two oscillators with shape mod, sub, noise and sync, a Curtis-style 4-pole or 2-pole low-pass, three envelopes, four LFOs, eight mod slots, an effect, arp, poly and gated sequencer per layer, stack and split. The same engine as the REEVES VST3.",
+  "description": "REEVES: an 8- or 16-voice bi-timbral poly in the spirit of the Sequential Prophet Rev2. Two oscillators with shape mod, sub, noise and sync, a Curtis-style 4-pole or 2-pole low-pass, three envelopes, four LFOs, eight mod slots, an effect, arp, poly and gated sequencer per layer, stack and split. The same engine as the REEVES VST3. Unofficial and independent – not affiliated with Sequential.",
   "author": "swtdr34mz",
   "url": "https://github.com/swtdr34mz-afk/REEVES",
   "license": "MPL-2.0"
