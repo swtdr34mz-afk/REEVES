@@ -1734,6 +1734,7 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     addAndMakeVisible(help);
     help.place(0.35f, 0.028f, 0.012f);
+    swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
         swtd::Found f;
