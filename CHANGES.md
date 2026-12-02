@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New badge: REEVES in wide, forward-leaning chrome capitals with three amber speed lines, centred in its block; LIGHT and GRAPHICS HQ centred above it.
+- The 8 / 16 Voices labels now sit exactly beside their LEDs.
 
 ## 1.7.8
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)

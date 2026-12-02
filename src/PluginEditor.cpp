@@ -1180,7 +1180,7 @@ void Panel::build()
     /* REEVES' own, under the name: VOICES (8 or 16), HOST SYNC, the voices playing */
     {
         gbutton(950, 156, "voices", [] { return false; });
-        auto *vl = leds(972, 151, 2, LS, [this](int i) { return (proc.apvts.getRawParameterValue("voices")->load() > 0.5f) == (i == 1) ? 1.0f : 0.0f; },
+        auto *vl = leds(976, 151.2f, 2, LS, [this](int i) { return (proc.apvts.getRawParameterValue("voices")->load() > 0.5f) == (i == 1) ? 1.0f : 0.0f; },
              [this, glob](int i) {
                  auto *q = glob("voices");
                  q->beginChangeGesture();
@@ -1201,7 +1201,7 @@ void Panel::build()
      * dark: SQ, lighter for slower computers) */
     {
         auto *lb = add<Btn>([this] { openLight(); }, [] { return false; });
-        place(lb, 935, 27, BW * 0.8f, BH * 0.8f);
+        place(lb, 1029, 27, BW * 0.8f, BH * 0.8f);
         lightButton = lb;
         lb->label = "LIGHT";
         auto *gb = add<Btn>([this] {
@@ -1211,7 +1211,7 @@ void Panel::build()
             rvart::releaseRendered();
             redrawPanel();
         }, [] { return rvart::isHQ(); });
-        place(gb, 1000, 27, BW * 0.8f, BH * 0.8f);
+        place(gb, 1095, 27, BW * 0.8f, BH * 0.8f);
         gb->label = "GRAPHICS HQ";
     }
 
@@ -1416,18 +1416,44 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     {
         g.setFont(font(Face::title, 10.5f));
         g.setColour(col::legend);
-        g.drawText("LIGHT", C(935, 41, 70, 12), Justification::centred, false);
-        g.drawText("GRAPHICS HQ", C(1000, 41, 80, 12), Justification::centred, false);
+        g.drawText("LIGHT", C(1029, 41, 70, 12), Justification::centred, false);
+        g.drawText("GRAPHICS HQ", C(1095, 41, 80, 12), Justification::centred, false);
     }
     /* the name: REEVES in its own lettering (spaced capitals, a fine accent line under it; its voices: paint()) */
     {
-        auto f = font(Face::title, 46.0f).withExtraKerningFactor(0.22f);
-        auto dst = R(932, 80, 1188, 112);
-        g.setColour(col::legend);
-        g.setFont(f);
-        g.drawText("REEVES", dst, Justification::centredLeft, false);
-        g.setColour(col::accent);
-        g.fillRect(Rectangle<float>(dst.getX() + 2.0f, dst.getBottom() + 4.0f, dst.getWidth() * 0.62f, 2.0f));
+        /* the badge of an Italian grand tourer: wide, forward-leaning capitals in polished chrome, three amber speed
+         * lines under them; centred in the block right of the programs */
+        auto f = font(Face::logo, 60.0f).withExtraKerningFactor(0.10f);
+        GlyphArrangement ga;
+        ga.addLineOfText(f, "REEVES", 0.0f, 0.0f);
+        Path p;
+        ga.createPath(p);
+        auto pb = p.getBounds();
+        const float cx = X(1062), top = Y(70);
+        p.applyTransform(AffineTransform::translation(-pb.getCentreX(), -pb.getY())
+                             .followedBy(AffineTransform::scale(1.18f, 1.0f))
+                             .followedBy(AffineTransform::shear(-0.20f, 0.0f))
+                             .followedBy(AffineTransform::translation(cx + pb.getHeight() * 0.10f, top)));
+        auto b = p.getBounds();
+        g.setColour(Colours::black.withAlpha(0.75f));     /* (its shadow on the sheet) */
+        g.fillPath(p, AffineTransform::translation(1.5f, 2.5f));
+        ColourGradient chrome(Colour(0xfff6f6f4), 0.0f, b.getY(), Colour(0xffb9bcc0), 0.0f, b.getBottom(), false);
+        chrome.addColour(0.42, Colour(0xffdcdedf));
+        chrome.addColour(0.52, Colour(0xff6e7276));      /* (the horizon line of polished chrome) */
+        chrome.addColour(0.70, Colour(0xffa3a7ab));
+        g.setGradientFill(chrome);
+        g.fillPath(p);
+        g.setColour(Colours::white.withAlpha(0.55f));
+        g.strokePath(p, PathStrokeType(0.6f), AffineTransform::translation(0.0f, -0.4f));
+        g.setColour(Colours::black.withAlpha(0.45f));
+        g.strokePath(p, PathStrokeType(0.5f));
+        /* three speed lines, slanted like the letters, fading to the right */
+        const float ly = b.getBottom() + 7.0f;
+        for (int i = 0; i < 3; i++) {
+            float y = ly + 4.0f * (float)i, x0 = b.getX() + 6.0f - 4.0f * (float)i * 0.20f;
+            g.setGradientFill(ColourGradient(col::accent.withAlpha(0.95f - 0.2f * (float)i), x0, y, col::accent.withAlpha(0.0f), b.getRight(), y, false));
+            g.fillRect(Rectangle<float>(x0, y, b.getWidth() * (0.92f - 0.16f * (float)i), 1.6f));
+        }
     }
 
     auto under = [&](float px, float py, const char *t, float size = 10.5f) {
@@ -1480,8 +1506,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     underB(833, 138, "Stack A+B");
     underB(895, 138, "Edit Layer B", 9.5f);
     underB(950, 156, "VOICES");
-    small(Rectangle<float>(X(972) + 9.0f, Y(151) - LS, 80.0f, LS), "8 Voice");
-    small(Rectangle<float>(X(972) + 9.0f, Y(151), 80.0f, LS), "16 Voice");
+    small(Rectangle<float>(X(976) + 10.0f, Y(151.2f) - LS * 0.5f, 80.0f, LS), "8 Voices");     /* (each beside its LED) */
+    small(Rectangle<float>(X(976) + 10.0f, Y(151.2f) + LS * 0.5f, 80.0f, LS), "16 Voices");
     underB(1045, 156, "HOST SYNC");
     drawTag(g, R(1100, 140, 1190, 172));
 
@@ -1619,8 +1645,8 @@ void Panel::paint(juce::Graphics &g)
         using namespace juce;
         bool sixteen = proc.apvts.getRawParameterValue("voices")->load() > 0.5f;
         g.setColour(col::accent);
-        g.setFont(font(Face::title, 17.0f).withExtraKerningFactor(0.12f));
-        g.drawText(sixteen ? "16 VOICES" : "8 VOICES", Rectangle<float>(X(933), Y(117) + 2.0f, 200.0f, 22.0f), Justification::centredLeft, false);
+        g.setFont(font(Face::title, 14.0f).withExtraKerningFactor(0.30f));
+        g.drawText(sixteen ? "16 VOICES" : "8 VOICES", Rectangle<float>(200.0f, 18.0f).withCentre({X(1062), Y(111)}), Justification::centred, false);
     }
 }
 
