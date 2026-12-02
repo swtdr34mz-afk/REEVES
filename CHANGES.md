@@ -7,6 +7,11 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New badge: REEVES in wide, forward-leaning chrome capitals with three amber speed lines, centred in its block; LIGHT and GRAPHICS HQ centred above it.
+- The 8 / 16 Voices labels now sit exactly beside their LEDs.
+- The black panel looks like real powder coat: a fine, even grain of two sizes with tiny glints where the light catches it.
+- The panel is nearly new now (a little dust, no worn rings, no reflection streak) and the lamp lays a soft pool of light on it.
+- Every knob cap its own: a shade brighter or duller, its light bar wider or finer, here and there a fingerprint or a speck of dust.
 
 ## 1.7.8
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)

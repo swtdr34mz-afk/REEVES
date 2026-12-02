@@ -220,6 +220,14 @@ void lampFalloff(juce::Graphics &g, juce::Rectangle<float> r)
     fall.addColour(0.45, Colours::transparentWhite);
     g.setGradientFill(fall);
     g.fillRect(r);
+    /* the lamp's pool on the new coat: a broad soft brightening round the near side, warmer with a warm lamp */
+    {
+        const Colour lc = Colour(0xfffff4e6).interpolatedWith(Colour(0xffeef3ff), jlimit(0.0f, 1.0f, 0.5f - 0.5f * current.warm));
+        ColourGradient pool(lc.withAlpha(0.07f * k), near.x, near.y, lc.withAlpha(0.0f), near.x + r.getWidth() * 0.55f, near.y, true);
+        pool.addColour(0.35, lc.withAlpha(0.03f * k));
+        g.setGradientFill(pool);
+        g.fillRect(r);
+    }
     g.setGradientFill(ColourGradient(Colours::transparentBlack, 0, r.getBottom() - 120.0f, Colours::black.withAlpha(0.18f), 0, r.getBottom(), false));
     g.fillRect(r.withTop(r.getBottom() - 120.0f));
 }
@@ -503,6 +511,10 @@ void knobBody(juce::Graphics &g, juce::Rectangle<float> r, int seed, Tone tone)
         const int nScuff = vr.nextFloat() < 0.35f ? 1 + vr.nextInt(2) : 0;
         float scuff[3][4];
         for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) scuff[i][j] = vr.nextFloat();
+        /* (each cap its own: a shade brighter or duller, its lamp bar wider or finer, now and then a fingerprint's haze) */
+        const float capGain = 0.78f + 0.47f * vr.nextFloat(), barPow = 9.0f + 14.0f * vr.nextFloat();
+        const bool smudge = vr.nextFloat() < 0.45f;
+        const float smX = (vr.nextFloat() - 0.5f) * 0.8f, smY = (vr.nextFloat() - 0.5f) * 0.8f, smR = 0.22f + 0.25f * vr.nextFloat();
         const int sd = seed;
         Image img(Image::ARGB, jmax(1, W), jmax(1, W), true);
         {
@@ -566,18 +578,26 @@ void knobBody(juce::Graphics &g, juce::Rectangle<float> r, int seed, Tone tone)
                                 cs = chrome(nn, ax, ay);
                                 float facing = 0.5f + 0.5f * (ax * LX + ay * LY);          /* (towards the lamp: brightest) */
                                 float lift = 0.04f + 0.6f * std::pow(facing, 3.0f) + 0.2f * std::max(0.0f, ay);   /* (the front edge catches the room) */
-                                cs = { cs.x * 2.0f + lift, cs.y * 2.0f + lift, cs.z * 2.0f + lift * 1.02f };
+                                cs = { (cs.x * 2.0f + lift) * capGain, (cs.y * 2.0f + lift) * capGain, (cs.z * 2.0f + lift * 1.02f) * capGain };
                             }
                             else {
                                 /* the face: brushed round, so the lamp shows where the rings run across its way */
                                 V3 hv = nrm({ LAMP.x + EYE.x, LAMP.y + EYE.y, LAMP.z + EYE.z });
                                 float hl = std::hypot(hv.x, hv.y), tx = -ay, ty = ax;
                                 float across = hl > 1e-4f ? std::fabs(tx * hv.x + ty * hv.y) / hl : 0.0f;
-                                float bar = std::pow(jmax(0.0f, 1.0f - across), 16.0f) * (0.45f + 0.55f * (1.0f - dist / (Rp * k.rTop)));
+                                float bar = std::pow(jmax(0.0f, 1.0f - across), barPow) * (0.45f + 0.55f * (1.0f - dist / (Rp * k.rTop)));
                                 float rings = 0.85f + 0.15f * std::sin(dist / Rp * 520.0f + 5.0f * hash2((int)(dist * 0.7f), sd, 3));
                                 float v = (0.010f + 0.16f * bar + 0.035f * softbox(nn)) * rings;
                                 float lampSpot = std::pow(jmax(0.0f, dot3(nn, hv)), 90.0f) * 0.18f;
                                 v += lampSpot;
+                                v *= capGain;
+                                if (smudge) {                              /* (a fingerprint: the rings hazed over) */
+                                    float q = std::hypot(sx / Rp - smX, hy / Rp - smY);
+                                    float m = (1.0f - sstep(0.0f, smR, q)) * (0.45f + 0.55f * fbm(sx / Rp * 9.0f, hy / Rp * 9.0f, sd + 61));
+                                    v = v * (1.0f - 0.5f * m) + 0.018f * m;
+                                }
+                                if (hash2((int)(sx * 0.8f), (int)(hy * 0.8f), sd + 71) > 0.9975f)   /* (a speck of dust) */
+                                    v += 0.12f;
                                 cs = { v * 0.97f, v * 0.985f, v * 1.0f };
                             }
                             acc = { acc.x + cs.x * dull, acc.y + cs.y * dull, acc.z + cs.z * dull };

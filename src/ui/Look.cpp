@@ -311,13 +311,13 @@ void drawSection(juce::Graphics &g, juce::Rectangle<float> r, const juce::String
  * each about a panel unit across and lit from the upper left (a bright crown, a dark foot), the pigment's own grain
  * between them: at arm's length a soft matte black metal, close up a fine pebbling. Made at the pixel density it is
  * shown at (an 8K screen gets its own), kept per density, tiling seamlessly. */
-static juce::Image makeCoat(float sc)
-{
+static juce::Image makeCoat(float sc, float grain = 1.0f, float hiCap = 0.075f, float shCap = 0.45f)
+{   /* (grain: the bumps' size; 4: the coat's slow orange-peel waves) */
     using namespace juce;
     const int T = 512;
     std::vector<float> h((size_t)(T * T), 0.0f);
     Random rnd(7719);
-    const float spacing = jmax(1.6f, 1.05f * sc);
+    const float spacing = jmax(1.15f, 1.05f * sc * grain);
     const int n = (int)((float)T / spacing);
     const float cell = (float)T / (float)n;
     for (int gy = 0; gy < n; gy++)
@@ -344,7 +344,9 @@ static juce::Image makeCoat(float sc)
             float dy = h[(size_t)(((y + 1) % T) * T + x)] - h[(size_t)(((y + T - 1) % T) * T + x)];
             float nx = -dx * k, ny = -dy * k, nl = std::sqrt(nx * nx + ny * ny + 1.0f);
             float v = (nx * lx + ny * ly + lz) / nl - lz + (rnd.nextFloat() - 0.5f) * 0.05f;
-            Colour c = v > 0.0f ? Colour(0xffe8e6e0).withAlpha(soft * jmin(0.045f, v * 0.13f)) : Colours::black.withAlpha(soft * jmin(0.45f, -v * 0.8f));
+            Colour c = v > 0.0f ? Colour(0xffe8e6e0).withAlpha(soft * jmin(hiCap, v * 0.2f)) : Colours::black.withAlpha(soft * jmin(shCap, -v * 0.8f));
+            if (grain < 1.5f && rnd.nextFloat() < 0.006f)      /* (a grain of the coat catching the light: a tiny glint) */
+                c = Colour(0xfff4f2ee).withAlpha(soft * (0.10f + 0.22f * rnd.nextFloat()));
             bd.setPixelColour(x, y, c);
         }
     return im;
@@ -371,11 +373,17 @@ void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
         int key = jlimit(4, 32, (int)std::lround(sc * 4.0f));
         auto it = cache.find(key);
         if (it == cache.end())
-            it = cache.emplace(key, makeCoat((float)key / 4.0f)).first;
+            it = cache.emplace(key, makeCoat((float)key / 4.0f, 0.62f)).first;
         Graphics::ScopedSaveState ss(g);
         g.reduceClipRegion(r.toNearestInt());
         float k = 4.0f / (float)key;
         g.setFillType(FillType(it->second, AffineTransform::scale(k).translated(r.getX(), r.getY())));
+        g.fillRect(r);
+        /* a second, slightly coarser grain under the fine one (a real coat's grains are not all one size) */
+        auto it2 = cache.find(1000 + key);
+        if (it2 == cache.end())
+            it2 = cache.emplace(1000 + key, makeCoat((float)key / 4.0f, 2.2f, 0.022f, 0.10f)).first;
+        g.setFillType(FillType(it2->second, AffineTransform::scale(k).translated(r.getX() + 137.0f, r.getY() + 61.0f)));
         g.fillRect(r);
     }
     /* the light across the sheet: brighter at the upper left, a soft sheen across the middle */
