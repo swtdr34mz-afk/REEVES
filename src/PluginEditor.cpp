@@ -1607,8 +1607,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     for (auto *c : getChildren())
         if (c->isVisible())
             keepOut.push_back(c->getBounds().toFloat());
-    rvart::wear(g, face, 1.0f / sc, {at(520, 382), at(590, 382), at(85, 100), at(708, 82), at(545, 150), at(662, 382), at(880, 225)}, keepOut);
-    rvart::lampReflection(g, face, 1.0f / sc);
+    rvart::wear(g, face, 1.0f / sc, {}, keepOut);   /* (a nearly new panel: a little dust, no worn rings; no reflection streak) */
     /* the knobs and the buttons, rendered with their shadows on the sheet (each its own: a little different, its own
      * use); their lines, lights and presses drawn by themselves on top */
     int seed = 1;
