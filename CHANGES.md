@@ -9,7 +9,7 @@ Discord post follow.
 ## Unreleased
 - New badge: REEVES in wide, forward-leaning chrome capitals with three amber speed lines, centred in its block; LIGHT and GRAPHICS HQ centred above it.
 - The 8 / 16 Voices labels now sit exactly beside their LEDs.
-- The black panel looks more like real powder coat: a stronger fine stipple and the slow orange-peel waves of a sprayed and baked finish.
+- The black panel looks like real powder coat: a fine, even grain of two sizes with tiny glints where the light catches it.
 
 ## 1.7.8
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)
