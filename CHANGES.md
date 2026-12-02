@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.7.9
 - New badge: REEVES in wide, forward-leaning chrome capitals with three amber speed lines, centred in its block; LIGHT and GRAPHICS HQ centred above it.
 - The 8 / 16 Voices labels now sit exactly beside their LEDs.
 - The black panel looks like real powder coat: a fine, even grain of two sizes with tiny glints where the light catches it.
