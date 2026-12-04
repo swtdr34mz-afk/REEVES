@@ -206,22 +206,22 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool down,
     }
 }
 
-/* over a rendered dark cap: lit, the Rev2's red glowing through its fine grid (brightest in the middle), the glow
+/* over a rendered dark cap: lit, cyan glowing through its fine grid (brightest in the middle), the glow
  * spilling on the panel round it; pressed a hair darker; under the mouse a faint sheen */
 void drawButtonLight(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool down, bool over)
 {
     using namespace juce;
     auto face = r.reduced(1.6f).translated(0.0f, down ? 0.5f : 0.0f);
     if (on) {
-        g.setGradientFill(ColourGradient(Colour(0xffff2a10).withAlpha(0.32f), r.getCentreX(), r.getCentreY(), Colours::transparentBlack,
+        g.setGradientFill(ColourGradient(Colour(0xff10d8ff).withAlpha(0.32f), r.getCentreX(), r.getCentreY(), Colours::transparentBlack,
                                          r.getRight() + r.getWidth() * 0.4f, r.getCentreY(), true));
         g.fillEllipse(r.expanded(r.getWidth() * 0.45f, r.getHeight() * 0.9f));
-        ColourGradient lit(Colour(0xffffa070), face.getCentreX(), face.getCentreY() - face.getHeight() * 0.1f, Colour(0xffc81808),
+        ColourGradient lit(Colour(0xffb8f6ff), face.getCentreX(), face.getCentreY() - face.getHeight() * 0.1f, Colour(0xff0888b8),
                            face.getRight(), face.getBottom(), true);
-        lit.addColour(0.45, Colour(0xffff4a1c));
+        lit.addColour(0.45, Colour(0xff28d4ff));
         g.setGradientFill(lit);
         g.fillRoundedRectangle(face, 1.8f);
-        g.setColour(Colour(0x40a00a00));
+        g.setColour(Colour(0x40006a90));
         for (float x = face.getX() + 2.0f; x < face.getRight() - 1.0f; x += 2.6f)
             g.drawVerticalLine((int)x, face.getY() + 1.5f, face.getBottom() - 1.5f);
         for (float y = face.getY() + 2.0f; y < face.getBottom() - 1.0f; y += 2.6f)

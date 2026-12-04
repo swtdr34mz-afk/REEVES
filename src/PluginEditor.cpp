@@ -1698,10 +1698,10 @@ void Panel::paintOverChildren(juce::Graphics &g)
     }
     const float dark = 1.0f - L.room;
     if (dark > 0.05f) {
-        auto glow = [&](juce::Point<float> p, float lvl, float size) {
+        auto glow = [&](juce::Point<float> p, float lvl, float size, juce::Colour c = Colour(0xffff3a1e)) {   /* (the lit buttons: cyan) */
             if (lvl < 0.05f) return;
             float rad = size + 16.0f * dark;
-            g.setGradientFill(juce::ColourGradient(Colour(0xffff3a1e).withAlpha(juce::jmin(1.0f, 0.5f * lvl * dark)), p.x, p.y, Colour(0x00ff3a1e), p.x + rad, p.y, true));
+            g.setGradientFill(juce::ColourGradient(c.withAlpha(juce::jmin(1.0f, 0.5f * lvl * dark)), p.x, p.y, c.withAlpha(0.0f), p.x + rad, p.y, true));
             g.fillEllipse(p.x - rad, p.y - rad, 2 * rad, 2 * rad);
         };
         for (auto *c : getChildren()) {
@@ -1709,7 +1709,7 @@ void Panel::paintOverChildren(juce::Graphics &g)
                 l->each([&](juce::Point<float> p, float v) { glow(p, v, 7.0f); });
             else if (auto *b = dynamic_cast<Btn *>(c)) {
                 if (b->isLit())
-                    glow(b->getBounds().toFloat().getCentre(), 1.0f, 16.0f);
+                    glow(b->getBounds().toFloat().getCentre(), 1.0f, 16.0f, Colour(0xff20d0ff));
             }
         }
         if (oledView != nullptr) {
