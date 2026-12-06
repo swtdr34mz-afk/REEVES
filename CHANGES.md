@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.7.17
 - Fix: a note-on that simply comes twice (with one note-off) no longer leaves the note hanging. <!-- no-announce -->
 
 ## 1.7.16
