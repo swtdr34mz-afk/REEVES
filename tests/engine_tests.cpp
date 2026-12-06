@@ -410,6 +410,24 @@ int main()
         std::printf("  release max: rms %.4f a second after the key\n", a.rms);
         CHECK(a.rms > 0.001, "amp RELEASE at max: silent a second after the key (%.5f)", a.rms);
     }
+    /* a patch change while keys are held: letting go ends every note (a bug SCH1T had - Phillix, Discord) */
+    {
+        Engine e;
+        e.prepare(48000.0);
+        std::vector<float> bl(256), br(256);
+        auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
+        const int N = NFACTORY;
+        for (int k = 0; k < N; k++) {
+            e.setProgram(FACTORY[k]);
+            e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
+            go(4800);
+            e.setProgram(FACTORY[(k + 1) % N]);
+            go(2400);
+            e.noteOff(60); e.noteOff(64);
+            go(48000 * 12);
+            CHECK(e.voicesSounding() == 0, "patch %d -> %d while keys are held: %d voices still sound", k, (k + 1) % N, e.voicesSounding());
+        }
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

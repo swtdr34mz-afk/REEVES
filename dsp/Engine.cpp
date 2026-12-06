@@ -317,6 +317,7 @@ void Engine::layerKey(int l, int note, float vel, bool down)
             ly.recFresh = true;
         }
         if (P[L_ARP_ON] && !ly.playing) {
+            stopNote(l, note);                  /* (a voice the key started before the patch switched the arp on) */
             if (holdOn || susOn) {
                 ly.arpLatched = true;
                 return;
@@ -324,10 +325,17 @@ void Engine::layerKey(int l, int note, float vel, bool down)
             arpRebuild(l);
             return;
         }
-        if (P[L_UNISON])
+        if (P[L_UNISON]) {
             unisonUpdate(l, false);
-        else
+            stopNote(l, note);                  /* (a voice the key started before the patch switched unison on) */
+        } else {
             stopNote(l, note);
+            if (ly.nKeys == 0) {                /* the last key up: the unison's and the arp's voices of the patch before too */
+                stopNote(l, K_UNI);
+                if (!ly.playing)
+                    stopNote(l, K_ARP);
+            }
+        }
         if (ly.nKeys == 0)
             ly.gRunning = false;
     }
