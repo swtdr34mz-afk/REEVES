@@ -86,6 +86,7 @@ public:
     }
     float tailLevel() const { return tail; }
 
+    int prime = -1;                                                 /* switched on: samples still filling (-1: none) */
     void process(float *L, float *R, int n)
     {
         const float kp = 1.0f - std::exp(-1.0f / (0.02f * sr));     /* the parameters' glide: 20 ms */
@@ -103,8 +104,21 @@ public:
                     }
                 }
             } else if (wantType == type && wantRun && xf < 1.0f) {
-                xf = minf(1.0f, xf + kx);
+                if (xf == 0.0f && prime < 0) {               /* switched on: emptied, then 30 ms filled before it is heard */
+                    clearState();
+                    prime = (int)(0.03f * sr);
+                }
+                if (prime > 0) {                             /* (its delay lines filling: no step from silence to sound) */
+                    float pl = L[i], pr = R[i], wl0 = pl, wr0 = pr;
+                    run(pl, pr, wl0, wr0);
+                    prime--;
+                } else {
+                    prime = -1;
+                    xf = minf(1.0f, xf + kx);
+                }
             }
+            if (!wantRun && xf == 0.0f)
+                prime = -1;
             on = xf > 0.0f;
             sMix += (tMix - sMix) * kp;
             sP1 += (tP1 - sP1) * kp;
