@@ -93,7 +93,6 @@ void ReevesProcessor::setupRemote()
                              {"slop", "Slop"}, {"fx_mix", "FX Mix"}, {"pan_spread", "Pan Spread"}, {"pgm_vol", "Volume"}})
         remote.addParam(a(id), label, "CHARACTER");
     remote.addParam(a("arp_on"), "Arp", "PERFORM", K::toggle);
-    remote.addParam(a("seq_on"), "Seq", "PERFORM", K::toggle);
     remote.addParam(a("unison"), "Unison", "PERFORM", K::toggle);
     remote.addParam(a("uni_detune"), "Detune", "PERFORM");
     remote.addParam(a("glide"), "Glide", "PERFORM");
