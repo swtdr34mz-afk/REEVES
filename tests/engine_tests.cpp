@@ -239,6 +239,18 @@ int main()
         chord(e, false);
         run(e, 44100);
         CHECK(e.voicesSounding() == 0, "arp: %d voices after", e.voicesSounding());
+        /* the next chord shares a note, its note-on before the old note-off (a DAW): the note stays in the arpeggio */
+        chord(e, true);
+        run(e, 44100 / 2);
+        e.noteOn(60, 0.8f);
+        e.noteOff(60);
+        for (int n : {48, 55, 64})
+            e.noteOff(n);
+        run(e, 44100);
+        CHECK(e.voicesSounding() > 0 && e.keyDown(60) == 1, "arp: a shared note dropped (%d voices)", e.voicesSounding());
+        e.noteOff(60);
+        run(e, 44100);
+        CHECK(e.voicesSounding() == 0, "arp: %d voices after the shared note", e.voicesSounding());
         /* the arp with UNISON: each note a stack */
         p.layer[0][L_UNISON] = 1;
         p.layer[0][L_UNI_MODE] = 4;
