@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Tests: the click test also moves the drives and the distortion. <!-- no-announce -->
 
 ## 1.7.19
 - Fix: no more click when you switch an effect on (most clearly the chorus): it fills before it is heard, then fades in.

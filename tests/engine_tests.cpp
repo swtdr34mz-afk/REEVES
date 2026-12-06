@@ -489,7 +489,9 @@ int main()
        usual (its median over 30..80 ms after) - a click stands out as a burst */
     {
         struct Ev { const char *what; int p, from, to; };
-        const Ev evs[] = {{"OSC1 SHAPE", L_O1_SHAPE, 0, 2}, {"FX ON", L_FX_ON, 0, 1}, {"FX OFF", L_FX_ON, 1, 0},
+        const Ev evs[] = {
+            {"DIST FX", L_FX_TYPE, FX_CHORUS, FX_DISTORTION},
+            {"OSC1 SHAPE", L_O1_SHAPE, 0, 2}, {"FX ON", L_FX_ON, 0, 1}, {"FX OFF", L_FX_ON, 1, 0},
                           {"FX TYPE", L_FX_TYPE, 0, 9}, {"CUTOFF jump", L_CUTOFF, 140, 70}};
         float worst = 0.0f;
         const char *worstWhat = "";
