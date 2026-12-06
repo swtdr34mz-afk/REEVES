@@ -38,6 +38,7 @@ public:
         std::function<void(int)> set;
         int lo = 0, hi = 127;
         std::function<juce::String(int)> text;
+        std::function<bool(int)> skip;           /* values left out of the menu and the value knob */
     };
     Page page = P_HOME;
     int item = 0;

@@ -774,6 +774,7 @@ std::vector<Panel::Entry> Panel::entries() const
         es.push_back(e);
         int b = L_MOD1 + modSlot * MOD_N;
         pe(b + MOD_SRC, "Source");
+        es.back().skip = [](int v) { return v >= MS_SEQ1 && v <= MS_SEQ4; }; /* (the sequencer is gone) */
         pe(b + MOD_DST, "Destination");
         pe(b + MOD_AMT, "Amount");
         break;
@@ -903,7 +904,11 @@ void Panel::valueTurn(int d)
     if (es.empty())
         return;
     auto &e = es[(size_t)juce::jlimit(0, (int)es.size() - 1, item)];
-    e.set(juce::jlimit(e.lo, e.hi, e.get() + d));
+    int v = juce::jlimit(e.lo, e.hi, e.get() + d);
+    while (e.skip && e.skip(v) && v > e.lo && v < e.hi)
+        v += d > 0 ? 1 : -1;
+    if (!e.skip || !e.skip(v))
+        e.set(v);
 }
 
 void Panel::entryMenu(juce::Rectangle<int> screen)
@@ -924,13 +929,15 @@ void Panel::entryMenu(juce::Rectangle<int> screen)
             juce::PopupMenu sub;
             int g1 = juce::jmin(e.hi, g0 + 31);
             for (int v = g0; v <= g1; v++)
-                sub.addItem(v - e.lo + 1, e.text ? e.text(v) : juce::String(v), true, v == cur);
+                if (!e.skip || !e.skip(v))
+                    sub.addItem(v - e.lo + 1, e.text ? e.text(v) : juce::String(v), true, v == cur);
             m.addSubMenu((e.text ? e.text(g0) : juce::String(g0)) + "  ..  " + (e.text ? e.text(g1) : juce::String(g1)), sub, true,
                          nullptr, cur >= g0 && cur <= g1);
         }
     } else {
         for (int v = e.lo; v <= e.hi; v++)
-            m.addItem(v - e.lo + 1, e.text ? e.text(v) : juce::String(v), true, v == cur);
+            if (!e.skip || !e.skip(v))
+                m.addItem(v - e.lo + 1, e.text ? e.text(v) : juce::String(v), true, v == cur);
     }
     juce::Component::SafePointer<Panel> self(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(screen).withMinimumWidth(180), [self, e](int r) {
