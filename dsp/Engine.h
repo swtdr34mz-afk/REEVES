@@ -54,6 +54,7 @@ public:
     void foot(float v);
     void expression(float v);
     void allOff();
+    int keyDown(int note) const { return note >= 0 && note < 128 ? keyCount[note] : 0; }
     void panic();
     /* the host's transport: playing, its position (quarters), its tempo; sync: follow it (else the layers' BPM) */
     void host(bool playing, double ppq, double bpm, bool sync);
@@ -198,5 +199,6 @@ private:
     float stepsPerBeat(int l) const;
     void envGate(Env &e, const int16_t *P, int base, const Voice &v, int ei);
     void envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *tgt, float *k, bool *lin);
+    unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
 };
 } // namespace rv
