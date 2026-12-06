@@ -318,6 +318,8 @@ void Engine::layerKey(int l, int note, float vel, bool down)
         }
         if (P[L_ARP_ON] && !ly.playing) {
             stopNote(l, note);                  /* (a voice the key started before the patch switched the arp on) */
+            if (ly.nKeys == 0)
+                stopNote(l, K_UNI);             /* (and the unison voices from before: with the arp on, its own notes play unison) */
             if (holdOn || susOn) {
                 ly.arpLatched = true;
                 return;
