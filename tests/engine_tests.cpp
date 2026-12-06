@@ -391,6 +391,25 @@ int main()
             CHECK(!a.nan && a.peak < 4.0f && a.rms > 0.001f, "rev2 syx: plays (peak %.2f rms %.4f)", a.peak, a.rms);
         }
     }
+    /* the amp envelope's RELEASE all the way up: the note still sounds a second after the key (a release cut short
+       was a bug in SUPER GEMEIN - this keeps it from coming back) */
+    {
+        Engine e;
+        e.prepare(44100.0);
+        Program p;
+        programInit(p);
+        p.layer[0][L_ASUS] = 127;
+        p.layer[0][L_AREL] = 127;
+        e.setProgram(p);
+        run(e, 4410);
+        e.noteOn(60, 0.8f);
+        run(e, 22050);
+        e.noteOff(60);
+        run(e, 44100);                                   /* one second after the key */
+        Stats a = run(e, 4410);
+        std::printf("  release max: rms %.4f a second after the key\n", a.rms);
+        CHECK(a.rms > 0.001, "amp RELEASE at max: silent a second after the key (%.5f)", a.rms);
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

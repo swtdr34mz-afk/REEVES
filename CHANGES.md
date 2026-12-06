@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
 
 ## 1.7.13
 - Fix: the PHONE remote no longer shows a Seq switch - a leftover of the removed sequencer.
