@@ -6,6 +6,7 @@
 #include "Engine.h"
 #include "Presets.h"
 #include "Rev2Syx.h"
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -439,6 +440,90 @@ int main()
             go(48000 * 12);
             CHECK(e.voicesSounding() == 0, "patch %d -> %d while keys are held: %d voices still sound", k, (k + 1) % N, e.voicesSounding());
         }
+    }
+    /* crackle and NaN check (as pluginval does): every parameter at random, programs and automation; a NaN fails, the
+       clipped samples and the biggest jump from one sample to the next are reported (a jump = a click) */
+    {
+        uint32_t seed = 0x1234567u;
+        auto rnd = [&seed](int lo, int hi) { seed = seed * 1664525u + 1013904223u; return lo + (int)((seed >> 8) % (uint32_t)(hi - lo + 1)); };
+        long clipped = 0, total = 0;
+        float worstJump = 0.0f;
+        int nanAt = -1, worstAt = -1;
+        std::vector<float> L(64), R(64);
+        for (int it = 0; it < 160; it++) {
+            Engine e;
+            e.prepare(48000.0);
+            Program p = FACTORY[it % NFACTORY];
+            if (it >= 40) {                       /* past the factory sounds: everything at random */
+                for (int l = 0; l < 2; l++)
+                    for (int k = 0; k < NLAYER; k++)
+                        p.layer[l][k] = (int16_t)rnd(LAYER[k].lo, LAYER[k].hi);
+                for (int k = 0; k < NPROGRAM; k++)
+                    p.prog[k] = (int16_t)rnd(PROGRAM[k].lo, PROGRAM[k].hi);
+            }
+            e.setProgram(p);
+            e.host(false, 0.0, 120.0, false);
+            e.noteOn(48, 0.9f); e.noteOn(55, 0.9f); e.noteOn(60, 0.9f); e.noteOn(64, 0.9f);
+            float prevL = 0.0f, prevR = 0.0f;
+            for (int b = 0; b < 48000 / 64; b++) {            /* a second, a knob moved every block */
+                if (b > 100 && (b % 4) == 0) {
+                    int k = rnd(0, NLAYER - 1);
+                    e.setParam(0, k, rnd(LAYER[k].lo, LAYER[k].hi));
+                }
+                e.render(L.data(), R.data(), 64);
+                for (int i = 0; i < 64; i++) {
+                    if (!std::isfinite(L[i]) || !std::isfinite(R[i])) { if (nanAt < 0) nanAt = it; continue; }
+                    total++;
+                    if (std::fabs(L[i]) > 1.0f || std::fabs(R[i]) > 1.0f) clipped++;
+                    float j = std::max(std::fabs(L[i] - prevL), std::fabs(R[i] - prevR));
+                    if (b > 2 && j > worstJump) { worstJump = j; worstAt = it; }
+                    prevL = L[i]; prevR = R[i];
+                }
+            }
+        }
+        std::printf("  fuzz: %.4f %% of samples clipped, biggest jump %.3f (run %d)\n", 100.0 * (double)clipped / (double)std::max(1L, total), worstJump, worstAt);
+        CHECK(nanAt < 0, "fuzz: NaN or infinity (run %d)", nanAt);
+    }
+    /* clicks: a switch while a chord sounds (a wave, the effect on/off, its type, a cutoff jump). Measured as the
+       hiss of the change (the 2nd difference's energy in 1.3 ms windows) in its first 15 ms against the new sound's
+       usual (its median over 30..80 ms after) - a click stands out as a burst */
+    {
+        struct Ev { const char *what; int p, from, to; };
+        const Ev evs[] = {{"OSC1 SHAPE", L_O1_SHAPE, 0, 2}, {"FX ON", L_FX_ON, 0, 1}, {"FX OFF", L_FX_ON, 1, 0},
+                          {"FX TYPE", L_FX_TYPE, 0, 9}, {"CUTOFF jump", L_CUTOFF, 140, 70}};
+        float worst = 0.0f;
+        const char *worstWhat = "";
+        for (const auto &ev : evs) {
+            Engine e;
+            e.prepare(48000.0);
+            Program p = FACTORY[0];
+            p.layer[0][ev.p] = (int16_t)ev.from;
+            if (ev.p == L_FX_TYPE) p.layer[0][L_FX_ON] = 1;
+            if (ev.p == L_FX_ON || ev.p == L_FX_TYPE) p.layer[0][L_FX_MIX] = 90;
+            e.setProgram(p);
+            e.host(false, 0.0, 120.0, false);
+            e.noteOn(48, 0.9f); e.noteOn(55, 0.9f); e.noteOn(60, 0.9f);
+            std::vector<float> L(48000), R(48000), d;
+            const int W = 64;
+            auto hf = [&](int w) { double s = 0; for (int i = w * W + 2; i < (w + 1) * W; i++) { float a = L[i] - 2 * L[i - 1] + L[i - 2], b = R[i] - 2 * R[i - 1] + R[i - 2]; s += a * a + b * b; } return s; };
+            e.render(L.data(), R.data(), 24000);                     /* half a second in: the sound before */
+            std::vector<double> before;
+            for (int w = 19200 / W; w < 24000 / W; w++) before.push_back(hf(w));
+            std::nth_element(before.begin(), before.begin() + before.size() / 2, before.end());
+            e.setParam(0, ev.p, ev.to);
+            e.render(L.data(), R.data(), 4800);                      /* 100 ms after the switch */
+            double burst = 0;
+            for (int w = 0; w < 720 / W + 1; w++) burst = std::max(burst, hf(w));
+            std::vector<double> later;
+            for (int w = 1440 / W; w < 3840 / W; w++) later.push_back(hf(w));
+            std::nth_element(later.begin(), later.begin() + later.size() / 2, later.end());
+            double usual = std::max(later[later.size() / 2], before[before.size() / 2]) + 1e-9;   /* (the brighter of the two: a glide from one to the other is no click) */
+            float ratio = (float)(burst / usual);
+            std::printf("  click %-12s %.1f x\n", ev.what, ratio);
+            if (ratio > worst) { worst = ratio; worstWhat = ev.what; }
+        }
+        std::printf("  clicks: worst %s %.1f x the sound's usual hiss\n", worstWhat, worst);
+        CHECK(worst < 20.0f, "a click: %s, %.1f x the sound's usual hiss", worstWhat, worst);
     }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
