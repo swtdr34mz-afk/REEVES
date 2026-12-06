@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.7.12
 - Fix: Seq 1-4 are gone from the mod sources list - they were leftovers of the removed sequencer. Old programs still load as before. (Thanks Chalisque for the hint!)
 
 ## 1.7.11
