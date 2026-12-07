@@ -22,6 +22,7 @@
 #include "Dsp.h"
 #include "Fx.h"
 #include "Params.h"
+#include "swtd_vcm.h"
 #include <atomic>
 
 namespace rv
@@ -96,6 +97,7 @@ private:
         int layer = -1, note = -1, key = -1;     /* key: the id of what plays it (a key, the arp's, the seq's) */
         bool gate = false, sus = false, stepGate = true;
         float vel = 0.0f, uniDet = 0.0f;
+        float vcmC1 = 0.0f, vcmC2 = 0.0f, vcmCut = 0.0f, vcmRes = 0.0f, vcmEnv = 1.0f, vcmLvl = 1.0f;   /* its VCM card */
         float p1 = 60.0f, p2 = 60.0f, t1 = 60.0f, t2 = 60.0f;   /* the oscillators' pitch now, where it glides */
         float gr1 = 0.0f, gr2 = 0.0f;            /* glide speed (semitones a second), 0: none */
         Osc o1, o2;
@@ -122,6 +124,8 @@ private:
 
     struct Layer {
         const int16_t *P = nullptr;              /* the program's layer */
+        swtd_vcm_card_t vcm[MAXV * 2] = {};    /* VCM: a card per voice and oscillator */
+        int vcmAt = -1;                          /* (the amount they were made for)*/
         Fx fx;
         float lfoPh[4] = {}, lfoSh[4] = {}, lfoShow[4] = {};
         uint32_t lfoSeed = 0x9E3779B9u;

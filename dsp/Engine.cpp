@@ -1119,7 +1119,7 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *t
     *lin = false;
     static const int BASE[3] = {L_FDEL, L_ADEL, L_E3DEL};
     const int16_t *Q = P + BASE[ei];
-    float dt = (float)CH / sr;
+    float dt = (float)CH / sr / v.vcmEnv;   /* (VCM: this card's envelopes a shade quicker or slower) */
     if (e.st == ES_DELAY) {
         e.dly -= dt;
         if (e.dly <= 0.0f)
@@ -1212,6 +1212,16 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     Layer &ly = L_[v.layer];
     const int16_t *P = ly.P;
     const float dt = (float)CH / sr, isr = 1.0f / sr;
+    /* VCM: this voice's card (made again only when the amount changes) */
+    if (P[L_VCM] != ly.vcmAt) {
+        ly.vcmAt = P[L_VCM];
+        swtd_vcm_make(ly.vcm, MAXV, 2, swtd_vcm_seed("reeves") + (uint32_t)v.layer, (float)P[L_VCM] / 127.0f);
+    }
+    {
+        const int vi = (int)(&v - V);
+        const swtd_vcm_card_t &a = ly.vcm[vi * 2], &b = ly.vcm[vi * 2 + 1];
+        v.vcmC1 = a.cents; v.vcmC2 = b.cents; v.vcmCut = a.cutoff; v.vcmRes = a.reso * 127.0f; v.vcmEnv = a.env; v.vcmLvl = a.level;
+    }
     /* the sources */
     float src[NMODSRC];
     src[MS_OFF] = 0.0f;
@@ -1272,8 +1282,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.p2 = v.t2;
     float bendS = ctl[0] * (float)P[L_PB_RANGE];
     float k1 = P[L_O1_KEY] ? v.p1 : 60.0f, k2 = P[L_O2_KEY] ? v.p2 : 60.0f;
-    float n1 = k1 + (float)(P[L_O1_FREQ] - 36) + P[L_O1_FINE] * 0.01f + (v.dr1 + v.uniDet) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
-    float n2 = k2 + (float)(P[L_O2_FREQ] - 36) + P[L_O2_FINE] * 0.01f + (v.dr2 - v.uniDet * 0.7f) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
+    float n1 = k1 + (float)(P[L_O1_FREQ] - 36) + P[L_O1_FINE] * 0.01f + (v.dr1 + v.uniDet + v.vcmC1) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
+    float n2 = k2 + (float)(P[L_O2_FREQ] - 36) + P[L_O2_FINE] * 0.01f + (v.dr2 - v.uniDet * 0.7f + v.vcmC2) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
     float inc1 = minf(hzOf(n1) * isr, 0.45f), inc2 = minf(hzOf(n2) * isr, 0.45f);
     Wave w1, w2;
     w1.set(P[L_O1_SHAPE], ((float)P[L_O1_SHMOD] + (d[MD_OSC1_SHAPE] + d[MD_OSC_SHAPE]) * (99.0f / 127.0f)) / 99.0f);
@@ -1294,9 +1304,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.kRes += ((float)P[L_RESO] - v.kRes) * ka;
     }
     float cutU = v.kCut + d[MD_CUTOFF] * (164.0f / 127.0f) + v.vel * (float)P[L_FVEL] * 0.6f;
-    float oct0 = cutU * (10.0f / 164.0f) + ((float)P[L_KEYAMT] / 64.0f) * (v.p1 - 60.0f) / 12.0f;
+    float oct0 = cutU * (10.0f / 164.0f) + ((float)P[L_KEYAMT] / 64.0f) * (v.p1 - 60.0f) / 12.0f + v.vcmCut;
     float envOct = famt * (0.96f / 12.0f);   /* (measured: 0.96 semitone a step, 127 opens it 121.9) */
-    float reso = clampf(v.kRes + d[MD_RESO], 0.0f, 127.0f) / 127.0f;
+    float reso = clampf(v.kRes + d[MD_RESO] + v.vcmRes, 0.0f, 127.0f) / 127.0f;
     bool pole4 = P[L_POLE4] != 0;
     /* the amplifier */
     float avs = 1.0f - (float)P[L_AVEL] / 127.0f * (1.0f - v.vel);
@@ -1325,7 +1335,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     tgt[SM_AM] = clampf((float)P[L_AUDIOMOD] + d[MD_AUDIOMOD], 0.0f, 127.0f) / 127.0f * 4.0f;   /* octaves */
     tgt[SM_AMT] = clampf((float)P[L_AENV_AMT] + d[MD_AENV_AMT] + d[MD_ENV_AMT], 0.0f, 127.0f) / 127.0f * avs;
     tgt[SM_BASE] = clampf((float)P[L_VCA_LEVEL] / 127.0f + d[MD_VCA] / 127.0f, 0.0f, 1.0f);
-    tgt[SM_PGM] = pgm;
+    tgt[SM_PGM] = pgm * v.vcmLvl;
     tgt[SM_PAN] = pan;
     tgt[SM_INC1] = inc1;
     tgt[SM_INC2] = inc2;

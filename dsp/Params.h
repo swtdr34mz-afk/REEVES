@@ -76,6 +76,8 @@ enum LayerParam {
     L_SEQ_ON, L_SEQ_TYPE, L_SEQ_MODE, L_SEQ_D1, L_SEQ_D2, L_SEQ_D3, L_SEQ_D4,
     /* MISC PARAMS, and the panel's UNISON */
     L_PGM_VOL, L_UNISON, L_UNI_MODE, L_UNI_DETUNE, L_KEY_MODE, L_PB_RANGE, L_PAN_MODE,
+    /* VCM: each voice card its own small character (swtd_vcm.h; 0: off) */
+    L_VCM,
     NLAYER
 };
 
