@@ -90,7 +90,7 @@ void ReevesProcessor::setupRemote()
                              {"aatt", "A Attack"}, {"adec", "A Decay"}, {"asus", "A Sustain"}, {"arel", "A Release"}})
         remote.addParam(a(id), label, "ENVELOPES");
     for (auto [id, label] : {std::pair{"o1_shmod", "Shape Mod 1"}, {"o2_shmod", "Shape Mod 2"}, {"sub", "Sub Octave"}, {"noise", "Noise"},
-                             {"slop", "Slop"}, {"fx_mix", "FX Mix"}, {"pan_spread", "Pan Spread"}, {"pgm_vol", "Volume"}})
+                             {"slop", "Slop"}, {"vcm", "VCM"}, {"fx_mix", "FX Mix"}, {"pan_spread", "Pan Spread"}, {"pgm_vol", "Volume"}})
         remote.addParam(a(id), label, "CHARACTER");
     remote.addParam(a("arp_on"), "Arp", "PERFORM", K::toggle);
     remote.addParam(a("unison"), "Unison", "PERFORM", K::toggle);
