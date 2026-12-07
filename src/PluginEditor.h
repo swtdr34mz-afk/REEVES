@@ -98,6 +98,7 @@ class ReevesEditor : public juce::AudioProcessorEditor
 {
 public:
     explicit ReevesEditor(ReevesProcessor &);
+    void placeHelp();
     void resized() override;
     bool sized = false;                      /* (resizes during the constructor keep nothing) */
 

@@ -745,7 +745,7 @@ std::vector<Panel::Entry> Panel::entries() const
     switch (page) {
     case P_MISC:
         for (int p : {L_PGM_VOL, L_UNI_MODE, L_UNI_DETUNE, L_KEY_MODE, L_PB_RANGE, L_GLIDE_MODE, L_O1_GLIDE, L_O2_GLIDE,
-                      L_O1_KEY, L_O2_KEY, L_O1_RESET, L_O2_RESET, L_PAN_MODE, L_E3_REPEAT, L_VCA_LEVEL})
+                      L_O1_KEY, L_O2_KEY, L_O1_RESET, L_O2_RESET, L_PAN_MODE, L_E3_REPEAT, L_VCA_LEVEL, L_VCM})
             pe(p);
         {
             Entry e;
@@ -1744,7 +1744,7 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
 {
     addAndMakeVisible(panel);
     panel.setBounds(0, 0, ReevesPanel::W, ReevesPanel::H);
-    zoom.setSections(ReevesPanel::zoomSections());   /* (the section zoom: a click on a section's name) */
+    zoom.setSections(swtd::HelpSettings::zoom() ? ReevesPanel::zoomSections() : std::vector<szoom::Section>());   /* (the section zoom: a click on a section's name; on / off in the ?) */
     const double W = ReevesPanel::W, H = ReevesPanel::H;
     /* the window: never larger than the screen it opens on (a MacBook Air too); the first time as large as the screen
      * comfortably allows, after that as it was left */
@@ -1765,7 +1765,9 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     addAndMakeVisible(help);
-    help.place(0.35f, 0.028f, 0.012f);
+    help.withZoom();
+    help.onChange = [this] { zoom.setSections(swtd::HelpSettings::zoom() ? ReevesPanel::zoomSections() : std::vector<szoom::Section>()); };
+    placeHelp();
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -1775,9 +1777,15 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     });
 }
 
+/* the "?": right beside the PHONE button, the same place in every plugin */
+void ReevesEditor::placeHelp()
+{
+    help.placeBesidePhone(juce::Rectangle<float>(44.0f, 26.0f).withCentre(at(468, 145)), (float)ReevesPanel::W, (float)ReevesPanel::H);
+}
+
 void ReevesEditor::resized()
 {
-    help.place(0.35f, 0.028f, 0.012f);
+    placeHelp();
     float s = (float)getWidth() / (float)ReevesPanel::W;
     zoom.resized();                          /* (the panel's scale, or the zoomed section's) */
     if (!sized)
