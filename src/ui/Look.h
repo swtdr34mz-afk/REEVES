@@ -13,7 +13,7 @@ namespace rvui
 namespace col
 {
 const juce::Colour panelTop{0xff19191b}, panelBottom{0xff111112}, frame{0xffe9e8e4}, legend{0xfff4f3ef},
-    dim{0xff9a9a96}, accent{0xffd49a3c}, redLed{0xffff2d1c}, oledBg{0xff030406}, oled{0xffd8ecff}, oledDim{0xff5b6b7a};
+    dim{0xff9a9a96}, accent{0xffd49a3c}, redLed{0xff28d4ff}, oledBg{0xff030406}, oled{0xffd8ecff}, oledDim{0xff5b6b7a};
 }
 
 enum class Face { label, title, logo, mono };

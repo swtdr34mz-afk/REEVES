@@ -7,7 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- Panel tidied: the top strip's knobs and buttons in two straight rows, all its labels in capitals; the LFO shape list clear of its frame, CLK SYNC and KEY SYNC with room beside the knobs.
+- Panel tidied: the display in the middle, the buttons in two straight rows (LIGHT and HQ moved beside GLOBAL, VOICES is one button: lit = 16 voices), the name and the tag lined up with them, all labels in capitals; the LFO shape list clear of its frame, CLK SYNC and KEY SYNC with room beside the knobs.
+- All LEDs and lit buttons in cyan, one colour across the panel.
 
 ## 1.8.0
 - New: VCM (MISC PARAMS > VCM, also on the phone): every voice gets its own small, fixed character - an oscillator a few cents off, a filter a little brighter or darker, envelopes a shade quicker or slower - like a real instrument built from voice cards. 0 = off, so existing sounds stay as they are.
