@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.8.1
 - Panel tidied: the display in the middle, the buttons in two straight rows (LIGHT and HQ moved beside GLOBAL, VOICES is one button: lit = 16 voices), the name and the tag lined up with them, all labels in capitals; the LFO shape list clear of its frame, CLK SYNC and KEY SYNC with room beside the knobs.
 - All LEDs and lit buttons in cyan, one colour across the panel.
 
