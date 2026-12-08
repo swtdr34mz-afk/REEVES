@@ -1122,17 +1122,17 @@ void Panel::build()
             };
         };
         button(157, 85, modPick(MOD_SRC), [this] { return page == P_MOD && item == 1; });
-        button(157, 147, modPick(MOD_DST), [this] { return page == P_MOD && item == 2; });
+        button(157, 145, modPick(MOD_DST), [this] { return page == P_MOD && item == 2; });
         encoder(233, 83, [this](int d) {
             modSlot = juce::jlimit(0, 7, modSlot + d);
             openPage(P_MOD, 0);
         });
         auto *amt = add<Knob>(*this, [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_MOD1 + modSlot * MOD_N + MOD_AMT); },
                               [this](juce::RangedAudioParameter *) { openPage(P_MOD, 3); });
-        place(amt, 233, 148, KD, KD);
-        auto *g = knob(322, 80, L_O1_GLIDE);
+        place(amt, 233, 150, KD, KD);
+        auto *g = knob(322, 83, L_O1_GLIDE);
         g->afterSet = [this](int v) { proc.setValue(layer(), L_O2_GLIDE, v); };
-        button(392, 77, toggle(L_GLIDE), isOn(L_GLIDE))->param = P(L_GLIDE);
+        button(392, 85, toggle(L_GLIDE), isOn(L_GLIDE))->param = P(L_GLIDE);
         button(320, 145,
                [this] {
                    int l = layer();
@@ -1153,19 +1153,19 @@ void Panel::build()
     /* the display: MISC PARAMS, PARAMETER and VALUE, the OLED, PROGRAM and BANK */
     {
         button(468, 110, [this] { openPage(page == P_MISC ? P_HOME : P_MISC); }, [this] { return page == P_MISC; });
-        encoder(545, 82, [this](int d) { parameterTurn(d); });
-        encoder(545, 150, [this](int d) { valueTurn(d); });
+        encoder(543, 83, [this](int d) { parameterTurn(d); });
+        encoder(543, 150, [this](int d) { valueTurn(d); });
         auto *o = add<Oled>(*this);
-        o->setBounds(Rectangle<float>(X(588), Y(66), X(683) - X(588), Y(146) - Y(66)).toNearestInt());
+        o->setBounds(Rectangle<float>(X(577.5f), Y(66), X(672.5f) - X(577.5f), Y(146) - Y(66)).toNearestInt());   /* (centred: x 625) */
         oledView = o;
-        encoder(708, 82, [this](int d) {
+        encoder(707, 83, [this](int d) {
             int n = proc.programCount();
             proc.setCurrentProgram(((proc.getCurrentProgram() + d) % n + n) % n);
             shownParam = -1;
             shownGlobal = nullptr;
             page = P_HOME;
         });
-        encoder(708, 150, [this](int d) {
+        encoder(707, 150, [this](int d) {
             int cur = proc.getCurrentProgram(), n = proc.programCount();
             if (d > 0 && cur < NFACTORY && n > NFACTORY)
                 proc.setCurrentProgram(NFACTORY);
@@ -1179,36 +1179,27 @@ void Panel::build()
     button(773, 85, [this] { writeDialog(); }, [] { return false; });
     button(833, 85, [this] { proc.setCompare(!proc.compare); }, [this] { return proc.compare; });
     button(895, 85, [this] { openPage(page == P_GLOBAL ? P_HOME : P_GLOBAL); }, [this] { return page == P_GLOBAL; });
-    button(773, 138, [this] { proc.setProgValue(G_LAYER_MODE, proc.progValue(G_LAYER_MODE) == LM_SPLIT ? LM_SINGLE : LM_SPLIT); },
+    button(773, 145, [this] { proc.setProgValue(G_LAYER_MODE, proc.progValue(G_LAYER_MODE) == LM_SPLIT ? LM_SINGLE : LM_SPLIT); },
            [this] { return proc.progValue(G_LAYER_MODE) == LM_SPLIT; });
-    button(833, 138, [this] { proc.setProgValue(G_LAYER_MODE, proc.progValue(G_LAYER_MODE) == LM_STACK ? LM_SINGLE : LM_STACK); },
+    button(833, 145, [this] { proc.setProgValue(G_LAYER_MODE, proc.progValue(G_LAYER_MODE) == LM_STACK ? LM_SINGLE : LM_STACK); },
            [this] { return proc.progValue(G_LAYER_MODE) == LM_STACK; });
-    button(895, 138, [this] { proc.editLayer = proc.editLayer.load() ? 0 : 1; }, [this] { return proc.editLayer.load() != 0; });
+    button(895, 145, [this] { proc.editLayer = proc.editLayer.load() ? 0 : 1; }, [this] { return proc.editLayer.load() != 0; });
     /* REEVES' own, under the name: VOICES (8 or 16), HOST SYNC, the voices playing */
     {
-        gbutton(950, 156, "voices", [] { return false; });
-        auto *vl = leds(976, 151.2f, 2, LS, [this](int i) { return (proc.apvts.getRawParameterValue("voices")->load() > 0.5f) == (i == 1) ? 1.0f : 0.0f; },
-             [this, glob](int i) {
-                 auto *q = glob("voices");
-                 q->beginChangeGesture();
-                 q->setValueNotifyingHost(i ? 1.0f : 0.0f);
-                 q->endChangeGesture();
-                 touchGlobal(q);
-             });
-        vl->param = [glob] { return glob("voices"); };
-        gbutton(1045, 156, "host_sync", [this] { return proc.apvts.getRawParameterValue("host_sync")->load() > 0.5f; });
+        gbutton(957, 145, "voices", [this] { return proc.apvts.getRawParameterValue("voices")->load() > 0.5f; });   /* (lit: 16 voices) */
+        gbutton(1019, 145, "host_sync", [this] { return proc.apvts.getRawParameterValue("host_sync")->load() > 0.5f; });
         auto *act = add<Leds>(16, [this](int i) {
             int n = proc.apvts.getRawParameterValue("voices")->load() > 0.5f ? 16 : 8;
             return i >= n ? 0.0f : std::sqrt(proc.voiceLevel[i].load());
         },
                               std::function<void(int)>(), true);
-        act->setBounds(Rectangle<float>(X(1190) - X(1100), 8.0f).withCentre(at(1145, 178)).toNearestInt());
+        act->setBounds(Rectangle<float>(X(1180) - X(1070), 8.0f).withCentre(at(1125, 168)).toNearestInt());
     }
     /* REEVES' own, in the top strip between the jacks: LIGHT (the lamp, the scene) and GRAPHICS (lit: HQ, finest;
      * dark: SQ, lighter for slower computers) */
     {
         auto *lb = add<Btn>([this] { openLight(); }, [] { return false; });
-        place(lb, 1029, 27, BW * 0.8f, BH * 0.8f);
+        place(lb, 957, 85, BW, BH);
         lightButton = lb;
         lb->label = "LIGHT";
         auto *gb = add<Btn>([this] {
@@ -1218,7 +1209,7 @@ void Panel::build()
             rvart::releaseRendered();
             redrawPanel();
         }, [] { return rvart::isHQ(); });
-        place(gb, 1095, 27, BW * 0.8f, BH * 0.8f);
+        place(gb, 1019, 85, BW, BH);
         gb->label = "GRAPHICS HQ";
     }
 
@@ -1242,12 +1233,12 @@ void Panel::build()
                },
                [] { return false; })
             ->param = [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE); };
-        auto *ll = leds(150, 196, NLFOSHAPE, LS, [this](int i) { return proc.value(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE) == i ? 1.0f : 0.0f; },
+        auto *ll = leds(150, 203, NLFOSHAPE, LS, [this](int i) { return proc.value(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE) == i ? 1.0f : 0.0f; },
              [this](int i) { proc.setValue(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE, i); });
         ll->param = [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE); };
-        lknob(222, 225, LFO_FREQ);
+        lknob(220, 225, LFO_FREQ);
         lknob(145, 292, LFO_DEST);
-        lknob(222, 292, LFO_AMT);
+        lknob(220, 292, LFO_AMT);
         auto lt = [this](int off) {
             return [this, off] {
                 int l = layer(), p = L_LFO1 + lfoSel * LFO_N + off;
@@ -1259,8 +1250,8 @@ void Panel::build()
         auto lp = [this](int off) {
             return [this, off]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + off); };
         };
-        button(268, 222, lt(LFO_CLK), lo(LFO_CLK))->param = lp(LFO_CLK);
-        button(268, 288, lt(LFO_KEY), lo(LFO_KEY))->param = lp(LFO_KEY);
+        button(270, 222, lt(LFO_CLK), lo(LFO_CLK))->param = lp(LFO_CLK);
+        button(270, 288, lt(LFO_KEY), lo(LFO_KEY))->param = lp(LFO_KEY);
     }
     /* CLOCK */
     knob(334, 228, L_BPM);
@@ -1423,20 +1414,19 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     {
         g.setFont(font(Face::title, 10.5f));
         g.setColour(col::legend);
-        g.drawText("LIGHT", C(1029, 41, 70, 12), Justification::centred, false);
-        g.drawText("GRAPHICS HQ", C(1095, 41, 80, 12), Justification::centred, false);
+
     }
     /* the name: REEVES in its own lettering (spaced capitals, a fine accent line under it; its voices: paint()) */
     {
         /* the badge of an Italian grand tourer: wide, forward-leaning capitals in polished chrome, three amber speed
          * lines under them; centred in the block right of the programs */
-        auto f = font(Face::logo, 60.0f).withExtraKerningFactor(0.10f);
+        auto f = font(Face::logo, 46.0f).withExtraKerningFactor(0.10f);
         GlyphArrangement ga;
         ga.addLineOfText(f, "REEVES", 0.0f, 0.0f);
         Path p;
         ga.createPath(p);
         auto pb = p.getBounds();
-        const float cx = X(1062), top = Y(70);
+        const float cx = X(1125), top = Y(64);
         p.applyTransform(AffineTransform::translation(-pb.getCentreX(), -pb.getY())
                              .followedBy(AffineTransform::scale(1.18f, 1.0f))
                              .followedBy(AffineTransform::shear(-0.20f, 0.0f))
@@ -1492,31 +1482,31 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.drawText("MODULATION", r, Justification::centred, false);
     }
     underB(157, 85, "ASSIGN SRC");
-    underB(157, 147, "ASSIGN DEST");
+    underB(157, 145, "ASSIGN DEST");
     under(233, 83, "SELECT");
-    under(233, 148, "AMOUNT");
-    under(322, 80, "RATE/TIME");
-    underB(392, 77, "GLIDE");
+    under(233, 150, "AMOUNT");
+    under(322, 83, "RATE/TIME");
+    underB(392, 85, "GLIDE");
     underB(320, 145, "UNISON");
     underB(392, 145, "HOLD");
     underB(468, 145, "PHONE");
-    small(C(468, 96, 50, 14), "show", Justification::centred, 9.8f);
+    small(C(468, 96, 50, 14), "SHOW", Justification::centred, 9.0f);
     underB(468, 110, "MISC PARAMS", 9.5f);
-    under(545, 82, "PARAMETER");
-    under(545, 150, "VALUE");
-    under(708, 82, "PROGRAM");
-    under(708, 150, "BANK");
-    underB(773, 85, "Write");
-    underB(833, 85, "Compare");
-    underB(895, 85, "Global");
-    underB(773, 138, "Split A|B");
-    underB(833, 138, "Stack A+B");
-    underB(895, 138, "Edit Layer B", 9.5f);
-    underB(950, 156, "VOICES");
-    small(Rectangle<float>(X(976) + 10.0f, Y(151.2f) - LS * 0.5f, 80.0f, LS), "8 Voices");     /* (each beside its LED) */
-    small(Rectangle<float>(X(976) + 10.0f, Y(151.2f) + LS * 0.5f, 80.0f, LS), "16 Voices");
-    underB(1045, 156, "HOST SYNC");
-    drawTag(g, R(1100, 140, 1190, 172));
+    under(543, 83, "PARAMETER");
+    under(543, 150, "VALUE");
+    under(707, 83, "PROGRAM");
+    under(707, 150, "BANK");
+    underB(773, 85, "WRITE");
+    underB(833, 85, "COMPARE");
+    underB(895, 85, "GLOBAL");
+    underB(773, 145, "SPLIT A|B");
+    underB(833, 145, "STACK A+B");
+    underB(895, 145, "EDIT LAYER B", 9.5f);
+    underB(957, 85, "LIGHT");
+    underB(1019, 85, "HQ");
+    underB(957, 145, "16 VOICES");
+    underB(1019, 145, "HOST SYNC");
+    drawTag(g, R(1080, 136, 1170, 158));   /* (in the row of the lower buttons, under the name) */
 
     /* the sections */
     for (auto &s : SECTIONS)
@@ -1531,12 +1521,12 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             g.drawText(String(k + 1), C(66, by[k], 16, 16), Justification::centred, false);
         underB(128, 222, "SHAPE");
         for (int i = 0; i < NLFOSHAPE; i++)
-            small(Rectangle<float>(X(150) + 9.0f, Y(196) - LS * 0.5f + LS * (float)i, 80.0f, LS), LFOSHAPE_NAME[i], Justification::centredLeft, 9.8f);
-        under(222, 225, "FREQUENCY", 10.0f);
-        underB(268, 222, "CLK SYNC", 9.0f);
+            small(Rectangle<float>(X(150) + 9.0f, Y(203) - LS * 0.5f + LS * (float)i, 80.0f, LS), LFOSHAPE_NAME[i], Justification::centredLeft, 9.8f);
+        under(220, 225, "FREQUENCY", 10.0f);
+        underB(270, 222, "CLK SYNC", 8.5f);
         under(145, 292, "DESTINATION", 10.0f);
-        under(222, 292, "AMOUNT");
-        underB(268, 288, "KEY SYNC", 9.0f);
+        under(220, 292, "AMOUNT");
+        underB(270, 288, "KEY SYNC", 8.5f);
     }
     under(334, 228, "BPM");
     under(402, 228, "DIVIDE");
@@ -1652,7 +1642,7 @@ void Panel::paint(juce::Graphics &g)
         bool sixteen = proc.apvts.getRawParameterValue("voices")->load() > 0.5f;
         g.setColour(col::accent);
         g.setFont(font(Face::title, 14.0f).withExtraKerningFactor(0.30f));
-        g.drawText(sixteen ? "16 VOICES" : "8 VOICES", Rectangle<float>(200.0f, 18.0f).withCentre({X(1062), Y(111)}), Justification::centred, false);
+        g.drawText(sixteen ? "16 VOICES" : "8 VOICES", Rectangle<float>(200.0f, 18.0f).withCentre({X(1125), Y(110)}), Justification::centred, false);
     }
 }
 
@@ -1705,7 +1695,7 @@ void Panel::paintOverChildren(juce::Graphics &g)
     }
     const float dark = 1.0f - L.room;
     if (dark > 0.05f) {
-        auto glow = [&](juce::Point<float> p, float lvl, float size, juce::Colour c = Colour(0xffff3a1e)) {   /* (the lit buttons: cyan) */
+        auto glow = [&](juce::Point<float> p, float lvl, float size, juce::Colour c = Colour(0xff28d4ff)) {   /* (LEDs and lit buttons: cyan) */
             if (lvl < 0.05f) return;
             float rad = size + 16.0f * dark;
             g.setGradientFill(juce::ColourGradient(c.withAlpha(juce::jmin(1.0f, 0.5f * lvl * dark)), p.x, p.y, c.withAlpha(0.0f), p.x + rad, p.y, true));
