@@ -1122,17 +1122,17 @@ void Panel::build()
             };
         };
         button(157, 85, modPick(MOD_SRC), [this] { return page == P_MOD && item == 1; });
-        button(157, 147, modPick(MOD_DST), [this] { return page == P_MOD && item == 2; });
+        button(157, 145, modPick(MOD_DST), [this] { return page == P_MOD && item == 2; });
         encoder(233, 83, [this](int d) {
             modSlot = juce::jlimit(0, 7, modSlot + d);
             openPage(P_MOD, 0);
         });
         auto *amt = add<Knob>(*this, [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_MOD1 + modSlot * MOD_N + MOD_AMT); },
                               [this](juce::RangedAudioParameter *) { openPage(P_MOD, 3); });
-        place(amt, 233, 148, KD, KD);
-        auto *g = knob(322, 80, L_O1_GLIDE);
+        place(amt, 233, 150, KD, KD);
+        auto *g = knob(322, 83, L_O1_GLIDE);
         g->afterSet = [this](int v) { proc.setValue(layer(), L_O2_GLIDE, v); };
-        button(392, 77, toggle(L_GLIDE), isOn(L_GLIDE))->param = P(L_GLIDE);
+        button(392, 85, toggle(L_GLIDE), isOn(L_GLIDE))->param = P(L_GLIDE);
         button(320, 145,
                [this] {
                    int l = layer();
@@ -1153,12 +1153,12 @@ void Panel::build()
     /* the display: MISC PARAMS, PARAMETER and VALUE, the OLED, PROGRAM and BANK */
     {
         button(468, 110, [this] { openPage(page == P_MISC ? P_HOME : P_MISC); }, [this] { return page == P_MISC; });
-        encoder(545, 82, [this](int d) { parameterTurn(d); });
+        encoder(545, 83, [this](int d) { parameterTurn(d); });
         encoder(545, 150, [this](int d) { valueTurn(d); });
         auto *o = add<Oled>(*this);
         o->setBounds(Rectangle<float>(X(588), Y(66), X(683) - X(588), Y(146) - Y(66)).toNearestInt());
         oledView = o;
-        encoder(708, 82, [this](int d) {
+        encoder(708, 83, [this](int d) {
             int n = proc.programCount();
             proc.setCurrentProgram(((proc.getCurrentProgram() + d) % n + n) % n);
             shownParam = -1;
@@ -1179,11 +1179,11 @@ void Panel::build()
     button(773, 85, [this] { writeDialog(); }, [] { return false; });
     button(833, 85, [this] { proc.setCompare(!proc.compare); }, [this] { return proc.compare; });
     button(895, 85, [this] { openPage(page == P_GLOBAL ? P_HOME : P_GLOBAL); }, [this] { return page == P_GLOBAL; });
-    button(773, 138, [this] { proc.setProgValue(G_LAYER_MODE, proc.progValue(G_LAYER_MODE) == LM_SPLIT ? LM_SINGLE : LM_SPLIT); },
+    button(773, 145, [this] { proc.setProgValue(G_LAYER_MODE, proc.progValue(G_LAYER_MODE) == LM_SPLIT ? LM_SINGLE : LM_SPLIT); },
            [this] { return proc.progValue(G_LAYER_MODE) == LM_SPLIT; });
-    button(833, 138, [this] { proc.setProgValue(G_LAYER_MODE, proc.progValue(G_LAYER_MODE) == LM_STACK ? LM_SINGLE : LM_STACK); },
+    button(833, 145, [this] { proc.setProgValue(G_LAYER_MODE, proc.progValue(G_LAYER_MODE) == LM_STACK ? LM_SINGLE : LM_STACK); },
            [this] { return proc.progValue(G_LAYER_MODE) == LM_STACK; });
-    button(895, 138, [this] { proc.editLayer = proc.editLayer.load() ? 0 : 1; }, [this] { return proc.editLayer.load() != 0; });
+    button(895, 145, [this] { proc.editLayer = proc.editLayer.load() ? 0 : 1; }, [this] { return proc.editLayer.load() != 0; });
     /* REEVES' own, under the name: VOICES (8 or 16), HOST SYNC, the voices playing */
     {
         gbutton(950, 156, "voices", [] { return false; });
@@ -1242,12 +1242,12 @@ void Panel::build()
                },
                [] { return false; })
             ->param = [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE); };
-        auto *ll = leds(150, 196, NLFOSHAPE, LS, [this](int i) { return proc.value(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE) == i ? 1.0f : 0.0f; },
+        auto *ll = leds(150, 203, NLFOSHAPE, LS, [this](int i) { return proc.value(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE) == i ? 1.0f : 0.0f; },
              [this](int i) { proc.setValue(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE, i); });
         ll->param = [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE); };
-        lknob(222, 225, LFO_FREQ);
+        lknob(220, 225, LFO_FREQ);
         lknob(145, 292, LFO_DEST);
-        lknob(222, 292, LFO_AMT);
+        lknob(220, 292, LFO_AMT);
         auto lt = [this](int off) {
             return [this, off] {
                 int l = layer(), p = L_LFO1 + lfoSel * LFO_N + off;
@@ -1259,8 +1259,8 @@ void Panel::build()
         auto lp = [this](int off) {
             return [this, off]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + off); };
         };
-        button(268, 222, lt(LFO_CLK), lo(LFO_CLK))->param = lp(LFO_CLK);
-        button(268, 288, lt(LFO_KEY), lo(LFO_KEY))->param = lp(LFO_KEY);
+        button(270, 222, lt(LFO_CLK), lo(LFO_CLK))->param = lp(LFO_CLK);
+        button(270, 288, lt(LFO_KEY), lo(LFO_KEY))->param = lp(LFO_KEY);
     }
     /* CLOCK */
     knob(334, 228, L_BPM);
@@ -1492,29 +1492,29 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.drawText("MODULATION", r, Justification::centred, false);
     }
     underB(157, 85, "ASSIGN SRC");
-    underB(157, 147, "ASSIGN DEST");
+    underB(157, 145, "ASSIGN DEST");
     under(233, 83, "SELECT");
-    under(233, 148, "AMOUNT");
-    under(322, 80, "RATE/TIME");
-    underB(392, 77, "GLIDE");
+    under(233, 150, "AMOUNT");
+    under(322, 83, "RATE/TIME");
+    underB(392, 85, "GLIDE");
     underB(320, 145, "UNISON");
     underB(392, 145, "HOLD");
     underB(468, 145, "PHONE");
-    small(C(468, 96, 50, 14), "show", Justification::centred, 9.8f);
+    small(C(468, 96, 50, 14), "SHOW", Justification::centred, 9.0f);
     underB(468, 110, "MISC PARAMS", 9.5f);
-    under(545, 82, "PARAMETER");
+    under(545, 83, "PARAMETER");
     under(545, 150, "VALUE");
-    under(708, 82, "PROGRAM");
+    under(708, 83, "PROGRAM");
     under(708, 150, "BANK");
-    underB(773, 85, "Write");
-    underB(833, 85, "Compare");
-    underB(895, 85, "Global");
-    underB(773, 138, "Split A|B");
-    underB(833, 138, "Stack A+B");
-    underB(895, 138, "Edit Layer B", 9.5f);
+    underB(773, 85, "WRITE");
+    underB(833, 85, "COMPARE");
+    underB(895, 85, "GLOBAL");
+    underB(773, 145, "SPLIT A|B");
+    underB(833, 145, "STACK A+B");
+    underB(895, 145, "EDIT LAYER B", 9.5f);
     underB(950, 156, "VOICES");
-    small(Rectangle<float>(X(976) + 10.0f, Y(151.2f) - LS * 0.5f, 80.0f, LS), "8 Voices");     /* (each beside its LED) */
-    small(Rectangle<float>(X(976) + 10.0f, Y(151.2f) + LS * 0.5f, 80.0f, LS), "16 Voices");
+    small(Rectangle<float>(X(976) + 10.0f, Y(151.2f) - LS * 0.5f, 80.0f, LS), "8 VOICES");     /* (each beside its LED) */
+    small(Rectangle<float>(X(976) + 10.0f, Y(151.2f) + LS * 0.5f, 80.0f, LS), "16 VOICES");
     underB(1045, 156, "HOST SYNC");
     drawTag(g, R(1100, 140, 1190, 172));
 
@@ -1531,12 +1531,12 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             g.drawText(String(k + 1), C(66, by[k], 16, 16), Justification::centred, false);
         underB(128, 222, "SHAPE");
         for (int i = 0; i < NLFOSHAPE; i++)
-            small(Rectangle<float>(X(150) + 9.0f, Y(196) - LS * 0.5f + LS * (float)i, 80.0f, LS), LFOSHAPE_NAME[i], Justification::centredLeft, 9.8f);
-        under(222, 225, "FREQUENCY", 10.0f);
-        underB(268, 222, "CLK SYNC", 9.0f);
+            small(Rectangle<float>(X(150) + 9.0f, Y(203) - LS * 0.5f + LS * (float)i, 80.0f, LS), LFOSHAPE_NAME[i], Justification::centredLeft, 9.8f);
+        under(220, 225, "FREQUENCY", 10.0f);
+        underB(270, 222, "CLK SYNC", 8.5f);
         under(145, 292, "DESTINATION", 10.0f);
-        under(222, 292, "AMOUNT");
-        underB(268, 288, "KEY SYNC", 9.0f);
+        under(220, 292, "AMOUNT");
+        underB(270, 288, "KEY SYNC", 8.5f);
     }
     under(334, 228, "BPM");
     under(402, 228, "DIVIDE");
