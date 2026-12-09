@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPE: switch it on in the program menu - each note its own pitch bend (48 semitones), pressure and slide (CC 74); saved with the project
 
 ## 1.8.1
 - Panel tidied: the display in the middle, the buttons in two straight rows (LIGHT and HQ moved beside GLOBAL, VOICES is one button: lit = 16 voices), the name and the tag lined up with them, all labels in capitals; the LFO shape list clear of its frame, CLK SYNC and KEY SYNC with room beside the knobs.
