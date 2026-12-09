@@ -13,6 +13,7 @@
 #include "LowSplit.h"
 #include "Presets.h"
 #include "SwtdRemote.h"
+#include "SwtdHw.h"
 
 class ReevesProcessor : public juce::AudioProcessor
 {
@@ -144,8 +145,12 @@ public:
     /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
     swtd::remote::Remote remote{"REEVES", juce::Colour(0xffe8382f), this};
 
+    /* the hardware link (swtd-hw/): a real Rev2's sounds into a library and back, FOLLOW turns its knobs */
+    swtd::hw::Session hw{"REEVES"};
+
 private:
     void setupRemote();
+    void setupHardware();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ReevesProcessor)
 };

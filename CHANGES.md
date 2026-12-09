@@ -7,6 +7,10 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+[minor]
+- New: HW LINK for your real Prophet Rev2 (the button under the name). Choose its MIDI ports and CONNECT, then GET the sound being played, a program, a bank or all of them into a library (Documents/REEVES/Hardware Library, one .syx per sound, exactly as the Rev2 sent it). LOAD a sound into REEVES, PLAY it on the Rev2, or WRITE it into one of its programs.
+- New: FOLLOW - turn a knob in REEVES and the Rev2 turns with it (NRPN, both layers). On the Rev2, set GLOBAL > MIDI Param Receive to NRPN (or All) and MIDI SysEx on.
+- REEVES' sound sent to the Rev2 keeps everything of the Rev2's own sound that REEVES does not know.
 
 ## 1.8.2
 - MPE: switch it on in the program menu - each note its own pitch bend (48 semitones), pressure and slide (CC 74); saved with the project

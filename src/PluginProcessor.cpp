@@ -4,6 +4,7 @@
 #include "PanelDialog.h"
 #include "Rev2Syx.h"
 #include "PluginEditor.h"
+#include "BinaryData.h"
 
 using namespace rv;
 
@@ -75,6 +76,28 @@ ReevesProcessor::ReevesProcessor()
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
     setupRemote();
+    setupHardware();
+}
+
+/* the hardware link: the Rev2's description (swtd-hw/synths/, shared with 0MN1), its bytes to REEVES' sound and back
+ * (dsp/Rev2Syx); every NRPN FOLLOW sends has its byte in a dump, so there are no extras */
+void ReevesProcessor::setupHardware()
+{
+    juce::String err;
+    hw.setProfile(swtd::hw::Profile::fromJson(
+        juce::String::fromUTF8(BinaryData::sequentialprophetrev2_json, BinaryData::sequentialprophetrev2_jsonSize), err));
+    jassert(hw.profile() != nullptr);
+    hw.hooks.load = [this](const swtd::hw::Dump &d) {
+        rv::Program p;
+        if (rv::rev2FromRaw(d.raw, p)) {
+            applyProgram(p, true);
+            updateHostDisplay(ChangeDetails().withProgramChanged(true));
+        }
+    };
+    hw.hooks.current = [this](const swtd::hw::Dump *base, std::vector<uint8_t> &raw) {
+        raw = rv::rev2ToRaw(currentProgram(), base ? &base->raw : nullptr);
+        return true;
+    };
 }
 
 /* the phone remote: layer A's filter, envelopes and character, arp / seq / unison / glide, HOLD, PANIC and the

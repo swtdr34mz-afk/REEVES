@@ -66,10 +66,11 @@ juce_add_binary_data(ReevesData SOURCES
     fonts/FiraSans-Bold.ttf
     fonts/FiraSans-ExtraBold.ttf
     fonts/AnonymousPro-Bold.ttf
-    res/swtdr34mz-tag.png)
+    res/swtdr34mz-tag.png
+    swtd-hw/synths/sequential-prophet-rev2.json)
 
 target_sources(Reeves PRIVATE
-    swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp
+    swtd-remote/SwtdRemote.cpp swtd-hw/SwtdHw.cpp src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/ui/Look.cpp
     src/ui/Render.cpp
@@ -78,7 +79,7 @@ target_sources(Reeves PRIVATE
     dsp/Presets.cpp
     dsp/Rev2Syx.cpp)
 
-target_include_directories(Reeves PRIVATE dsp src swtd-remote)
+target_include_directories(Reeves PRIVATE dsp src swtd-remote swtd-hw)
 
 target_compile_definitions(Reeves PUBLIC
     JUCE_WEB_BROWSER=0
@@ -98,9 +99,9 @@ target_link_libraries(Reeves PRIVATE
 option(REEVES_SNAPSHOT "build ReevesShot, the editor's picture" OFF)
 if(REEVES_SNAPSHOT)
     juce_add_console_app(ReevesShot PRODUCT_NAME "ReevesShot")
-    target_sources(ReevesShot PRIVATE tools/snapshot.cpp swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp src/PluginEditor.cpp src/ui/Look.cpp src/ui/Render.cpp
+    target_sources(ReevesShot PRIVATE tools/snapshot.cpp swtd-remote/SwtdRemote.cpp swtd-hw/SwtdHw.cpp src/PluginProcessor.cpp src/PluginEditor.cpp src/ui/Look.cpp src/ui/Render.cpp
         dsp/Engine.cpp dsp/Params.cpp dsp/Presets.cpp dsp/Rev2Syx.cpp)
-    target_include_directories(ReevesShot PRIVATE dsp src swtd-remote)
+    target_include_directories(ReevesShot PRIVATE dsp src swtd-remote swtd-hw)
     target_compile_definitions(ReevesShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1
         JucePlugin_Build_Standalone=0)
     target_link_libraries(ReevesShot PRIVATE ReevesData juce::juce_audio_utils juce::juce_recommended_config_flags)

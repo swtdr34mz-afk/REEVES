@@ -1761,6 +1761,9 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     help.withZoom();
     help.onChange = [this] { zoom.setSections(swtd::HelpSettings::zoom() ? ReevesPanel::zoomSections() : std::vector<szoom::Section>()); };
     placeHelp();
+    hwButton = proc.hw.makeButton("HW LINK");
+    addAndMakeVisible(*hwButton);
+    placeHw();
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -1776,9 +1779,21 @@ void ReevesEditor::placeHelp()
     help.placeBesidePhone(juce::Rectangle<float>(44.0f, 26.0f).withCentre(at(468, 145)), (float)ReevesPanel::W, (float)ReevesPanel::H);
 }
 
+/* HW LINK: under the name, between the 8 / 16 VOICES line (y 110) and the tag (from y 136), centred on the name */
+void ReevesEditor::placeHw()
+{
+    if (hwButton == nullptr)
+        return;
+    const float w = (float)getWidth(), h = (float)getHeight(), bh = h * 20.0f / (float)ReevesPanel::H;
+    const float cx = w * (1125.0f * 1.3f) / (float)ReevesPanel::W, cy = h * (126.0f * 1.55f - 22.0f) / (float)ReevesPanel::H;
+    hwButton->setBounds(juce::Rectangle<float>(bh * 4.6f, bh).withCentre({cx, cy}).toNearestInt());
+    hwButton->toFront(false);
+}
+
 void ReevesEditor::resized()
 {
     placeHelp();
+    placeHw();
     float s = (float)getWidth() / (float)ReevesPanel::W;
     zoom.resized();                          /* (the panel's scale, or the zoomed section's) */
     if (!sized)
