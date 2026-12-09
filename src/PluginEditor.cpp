@@ -989,10 +989,13 @@ void Panel::programMenu(juce::Rectangle<int> screen)
         m.addItem(-1, "(WRITE keeps the sound as a program of your own)", false, false);
     m.addSeparator();
     m.addItem(IMPORT, "Import Rev2 SysEx file (.syx)...");
+    m.addItem(IMPORT + 1, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
     juce::Component::SafePointer<Panel> self(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(screen).withMinimumWidth(260), [self](int r) {
         if (self && r == IMPORT) {
             self->importDialog();
+        } else if (self && r == IMPORT + 1) {
+            self->proc.mpeOn = !self->proc.mpeOn.load();
         } else if (self && r > 0) {
             self->proc.setCurrentProgram(r - 1);
             self->shownParam = -1;

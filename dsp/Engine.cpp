@@ -436,6 +436,13 @@ void Engine::startVoice(Voice &v, int l, int key, int note, float vel, float det
 {
     const int16_t *P = L_[l].P;
     Layer &ly = L_[l];
+    {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+        const bool own = mpe && noteCh >= 2;
+        v.ch = noteCh;
+        v.mbend = own ? chBend[noteCh] : 0.0f;
+        v.mpress = own ? chPress[noteCh] : 0.0f;
+        v.mslide = own ? chSlide[noteCh] : 0.0f;
+    }
     bool busy = v.e[1].st != ES_IDLE && v.layer >= 0;
     if (busy && (v.layer != l || v.key != key) && retrig && v.e[1].v > 0.001f) {
         /* taken while it sounds: out in 4.5 ms, then this note */
@@ -631,6 +638,27 @@ void Engine::hold(bool on)
         sustain(susOn);
 }
 void Engine::bend(float v) { bendV = clampf(v, -1.0f, 1.0f); }
+void Engine::mpeBend(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { bend(x); return; }
+    chBend[ch] = clampf(x, -1.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mbend = chBend[ch];
+}
+void Engine::mpePressure(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { pressure(x); return; }
+    chPress[ch] = clampf(x, 0.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mpress = chPress[ch];
+}
+void Engine::mpeSlide(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) return;
+    chSlide[ch] = clampf(x, 0.0f, 1.0f) - 0.5f;
+    for (auto &v : V)
+        if (v.ch == ch) v.mslide = chSlide[ch];
+}
 void Engine::modWheel(float v) { mwV = clampf(v, 0.0f, 1.0f); }
 void Engine::pressure(float v) { prV = clampf(v, 0.0f, 1.0f); }
 void Engine::breath(float v) { brV = clampf(v, 0.0f, 1.0f); }
@@ -1243,7 +1271,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     src[MS_ENV3] = v.e[2].v;
     src[MS_PITCHBEND] = ctl[0];
     src[MS_MODWHEEL] = ctl[1];
-    src[MS_PRESSURE] = ctl[2];
+    const bool mpeOwn = mpe && v.ch >= 2;
+    src[MS_PRESSURE] = mpeOwn ? v.mpress : ctl[2];
     src[MS_BREATH] = ctl[3];
     src[MS_FOOT] = ctl[4];
     src[MS_EXPRESSION] = ctl[5];
@@ -1280,7 +1309,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.p2 = v.p2 < v.t2 ? minf(v.p2 + st, v.t2) : maxf(v.p2 - st, v.t2);
     } else
         v.p2 = v.t2;
-    float bendS = ctl[0] * (float)P[L_PB_RANGE];
+    float bendS = ctl[0] * (float)P[L_PB_RANGE] + (mpeOwn ? v.mbend * 48.0f : 0.0f);
     float k1 = P[L_O1_KEY] ? v.p1 : 60.0f, k2 = P[L_O2_KEY] ? v.p2 : 60.0f;
     float n1 = k1 + (float)(P[L_O1_FREQ] - 36) + P[L_O1_FINE] * 0.01f + (v.dr1 + v.uniDet + v.vcmC1) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
     float n2 = k2 + (float)(P[L_O2_FREQ] - 36) + P[L_O2_FINE] * 0.01f + (v.dr2 - v.uniDet * 0.7f + v.vcmC2) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
@@ -1303,7 +1332,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.kCut += ((float)P[L_CUTOFF] - v.kCut) * ka;
         v.kRes += ((float)P[L_RESO] - v.kRes) * ka;
     }
-    float cutU = v.kCut + d[MD_CUTOFF] * (164.0f / 127.0f) + v.vel * (float)P[L_FVEL] * 0.6f;
+    float cutU = v.kCut + d[MD_CUTOFF] * (164.0f / 127.0f) + v.vel * (float)P[L_FVEL] * 0.6f + (mpeOwn ? v.mslide * 80.0f : 0.0f);
     float oct0 = cutU * (10.0f / 164.0f) + ((float)P[L_KEYAMT] / 64.0f) * (v.p1 - 60.0f) / 12.0f + v.vcmCut;
     float envOct = famt * (0.96f / 12.0f);   /* (measured: 0.96 semitone a step, 127 opens it 121.9) */
     float reso = clampf(v.kRes + d[MD_RESO] + v.vcmRes, 0.0f, 127.0f) / 127.0f;

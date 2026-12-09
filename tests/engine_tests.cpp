@@ -527,6 +527,37 @@ int main()
         std::printf("  clicks: worst %s %.1f x the sound's usual hiss\n", worstWhat, worst);
         CHECK(worst < 20.0f, "a click: %s, %.1f x the sound's usual hiss", worstWhat, worst);
     }
+    /* MPE: a note's own bend and slide (on its channel) move that note only; another channel leaves it alone; with
+       MPE off a bend on any channel moves every note, as before */
+    {
+        auto render = [&](bool mpe, int bendCh, int slideCh) {
+            Engine e;
+            e.prepare(48000.0); e.setProgram(FACTORY[0]); e.host(false, 0.0, 120.0, false);
+            e.setMpe(mpe);
+            e.noteChannel(3);
+            e.noteOn(60, 0.8f);
+            e.noteChannel(0);
+            if (bendCh) e.mpeBend(bendCh, 0.5f);
+            if (slideCh) e.mpeSlide(slideCh, 1.0f);
+            std::vector<float> L(24000), R(24000);
+            for (int i = 0; i < 24000; i += 256) e.render(L.data() + i, R.data() + i, std::min(256, 24000 - i));
+            return L;
+        };
+        auto diff = [](const std::vector<float> &a, const std::vector<float> &b) {
+            double d = 0;
+            for (size_t i = 0; i < a.size(); i++) d += std::fabs((double)a[i] - b[i]);
+            return d;
+        };
+        auto plain = render(true, 0, 0);
+        double other = diff(plain, render(true, 2, 0)) + diff(plain, render(true, 0, 2));
+        double own = diff(plain, render(true, 3, 0)), slide = diff(plain, render(true, 0, 3));
+        double off = diff(render(false, 0, 0), render(false, 2, 0));
+        std::printf("  MPE: own bend %.2f, own slide %.2f, other channel %.6f, MPE off %.2f\n", own, slide, other, off);
+        CHECK(other < 1e-6, "MPE: bend/slide on another channel moved the note (%.6f)", other);
+        CHECK(own > 1.0, "MPE: the note's own bend did nothing (%.3f)", own);
+        CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
+        CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
