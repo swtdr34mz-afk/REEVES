@@ -99,6 +99,7 @@ class ReevesEditor : public juce::AudioProcessorEditor
 public:
     explicit ReevesEditor(ReevesProcessor &);
     void placeHelp();
+    void placeHw();
     void resized() override;
     bool sized = false;                      /* (resizes during the constructor keep nothing) */
 
@@ -110,6 +111,7 @@ private:
     /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
     swtd::Tips tips { this, "reeves", kTips };
     swtd::HelpButton help { "reeves" };
+    std::unique_ptr<juce::Component> hwButton;  /* HW LINK: a real Rev2 (swtd-hw), between the 8/16 VOICES line and the tag */
     swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ReevesEditor)
 };

@@ -157,6 +157,119 @@ void layerFrom(const uint8_t *b, int16_t *L, SeqData &s)
         }
     s.length = (uint8_t)(last + 1);
 }
+
+/* the other way round: a layer into its 1024 bytes (b holds what was there: the kept bytes, or zeros) */
+void layerTo(const int16_t *L, const SeqData &s, uint8_t *b)
+{
+    auto put = [&](int at, int v) { b[at] = (uint8_t)std::clamp(v, 0, 255); };
+    put(0, L[L_O1_FREQ]);
+    put(1, L[L_O2_FREQ]);
+    put(2, L[L_O1_FINE] + 50);
+    put(3, L[L_O2_FINE] + 50);
+    put(4, L[L_O1_SHAPE]);
+    put(5, L[L_O2_SHAPE]);
+    put(6, L[L_O1_SHMOD]);
+    put(7, L[L_O2_SHMOD]);
+    put(8, L[L_O1_GLIDE]);
+    put(9, L[L_O2_GLIDE]);
+    put(10, L[L_O1_KEY]);
+    put(11, L[L_O2_KEY]);
+    put(12, L[L_O1_RESET]);
+    put(13, L[L_O2_RESET]);
+    put(14, L[L_OSC_MIX]);
+    put(15, L[L_SUB]);
+    put(16, L[L_NOISE]);
+    put(17, L[L_SYNC]);
+    put(18, L[L_GLIDE_MODE]);
+    put(19, L[L_GLIDE]);
+    put(20, L[L_PB_RANGE]);
+    put(21, L[L_SLOP]);
+    put(22, std::min(164, (int)std::lround((float)L[L_CUTOFF] * (12.0f * 10.0f / 164.0f) + 15.487f)));
+    put(23, L[L_RESO]);
+    put(24, L[L_KEYAMT]);
+    put(25, L[L_AUDIOMOD]);
+    put(26, L[L_POLE4]);
+    put(27, L[L_VCA_LEVEL]);
+    put(28, L[L_PGM_VOL]);
+    put(29, L[L_PAN_SPREAD]);
+    put(30, L[L_E3_DEST]);
+    put(31, L[L_E3_REPEAT]);
+    put(32, L[L_FENV_AMT] + 127);
+    put(33, L[L_AENV_AMT]);
+    put(34, L[L_E3_AMT] + 127);
+    const int env[3][6] = {{L_FVEL, L_FDEL, L_FATT, L_FDEC, L_FSUS, L_FREL},
+                           {L_AVEL, L_ADEL, L_AATT, L_ADEC, L_ASUS, L_AREL},
+                           {L_E3_VEL, L_E3DEL, L_E3ATT, L_E3DEC, L_E3SUS, L_E3REL}};
+    for (int e = 0; e < 3; e++)
+        for (int k = 0; k < 6; k++)
+            put(35 + 3 * k + e, L[env[e][k]]);
+    for (int k = 0; k < 4; k++) {
+        int q = L_LFO1 + k * LFO_N;
+        put(53 + k, L[q + LFO_FREQ]);
+        put(57 + k, L[q + LFO_SHAPE]);
+        put(61 + k, L[q + LFO_AMT]);
+        put(65 + k, L[q + LFO_DEST]);
+        put(69 + k, L[q + LFO_CLK]);
+        put(73 + k, L[q + LFO_KEY]);
+    }
+    for (int k = 0; k < 8; k++) {
+        int q = L_MOD1 + k * MOD_N;
+        put(77 + k, L[q + MOD_SRC]);
+        put(85 + k, L[q + MOD_AMT] + 127);
+        put(93 + k, L[q + MOD_DST]);
+    }
+    const int ctl[5][2] = {{L_MW_AMT, L_MW_DST}, {L_AT_AMT, L_AT_DST}, {L_BR_AMT, L_BR_DST}, {L_VEL_AMT, L_VEL_DST},
+                           {L_FT_AMT, L_FT_DST}};
+    for (int k = 0; k < 5; k++) {
+        put(101 + 2 * k, L[ctl[k][0]] + 127);
+        put(102 + 2 * k, L[ctl[k][1]]);
+    }
+    put(111, L[L_SEQ_D1]);
+    put(112, L[L_SEQ_D2]);
+    put(113, L[L_SEQ_D3]);
+    put(114, L[L_SEQ_D4]);
+    put(115, L[L_FX_TYPE] + 1);
+    put(116, L[L_FX_ON]);
+    put(117, L[L_FX_MIX]);
+    put(118, L[L_FX_P1]);
+    put(119, L[L_FX_P2]);
+    put(120, L[L_FX_CLK]);
+    put(121, L[L_UNI_DETUNE]);
+    put(122, L[L_KEY_MODE]);
+    put(123, L[L_UNISON]);
+    put(124, L[L_UNI_MODE] - 1);
+    put(130, L[L_BPM]);
+    put(131, L[L_DIVIDE]);
+    put(132, L[L_ARP_MODE]);
+    put(133, L[L_ARP_RANGE] - 1);
+    put(134, L[L_ARP_REPEAT] - 1);
+    put(135, L[L_ARP_RELATCH]);
+    put(136, L[L_ARP_ON]);
+    /* 137 (the sequence running) stays as it was: a program never starts its sequence by itself */
+    put(138, L[L_SEQ_MODE]);
+    put(139, L[L_SEQ_TYPE] == ST_GATED ? 1 : 0);
+    for (int t = 0; t < GSEQ_TRACKS; t++)
+        for (int i = 0; i < GSEQ_STEPS; i++)
+            put(140 + 16 * t + i, s.gated[t][i]);
+    for (int i = 0; i < PSEQ_STEPS; i++)
+        for (int k = 0; k < PSEQ_NOTES; k++) {
+            int nn = s.note[i][k];
+            if (nn >= 2) {
+                put(256 + 128 * k + i, nn - 2);
+                put(320 + 128 * k + i, 128 + std::max(2, (int)s.vel[i][k]));
+            } else if (nn == PN_TIE) {
+                put(320 + 128 * k + i, 129);
+            } else {
+                put(320 + 128 * k + i, k == 0 && i < s.length ? 128 : 0);
+            }
+        }
+}
+
+bool sameSound(const Program &a, const Program &b)
+{
+    return std::memcmp(a.layer, b.layer, sizeof a.layer) == 0 && std::memcmp(a.prog, b.prog, sizeof a.prog) == 0 &&
+           std::memcmp(a.seq, b.seq, sizeof a.seq) == 0 && std::memcmp(a.name, b.name, sizeof a.name) == 0;
+}
 } // namespace
 
 void rev2ToProgram(const uint8_t *raw, Program &p)
@@ -214,5 +327,49 @@ std::vector<Rev2Import> rev2ReadSyx(const uint8_t *d, size_t size)
         i = e + 1;
     }
     return out;
+}
+bool rev2FromRaw(const std::vector<uint8_t> &raw, Program &p)
+{
+    if (raw.size() < (size_t)RAW)
+        return false;
+    rev2ToProgram(raw.data(), p);
+    return true;
+}
+
+std::vector<uint8_t> rev2ToRaw(const Program &p, const std::vector<uint8_t> *base)
+{
+    std::vector<uint8_t> raw(RAW, 0);
+    if (base && base->size() >= (size_t)RAW)
+        std::copy(base->begin(), base->begin() + RAW, raw.begin());
+    const std::vector<uint8_t> kept = raw;
+    for (int l = 0; l < 2; l++)
+        layerTo(p.layer[l], p.seq[l], raw.data() + (l ? LAYER_B : 0));
+    raw[231] = (uint8_t)std::clamp((int)p.prog[G_LAYER_MODE], 0, 255);
+    raw[232] = (uint8_t)std::clamp((int)p.prog[G_SPLIT_POINT], 0, 255);
+    for (int i = 0; i < 20; i++) {
+        char c = i < NAME_LEN - 1 ? p.name[i] : 0;
+        raw[235 + i] = (uint8_t)(c >= 32 && c < 127 ? c : ' ');
+        if (c == 0)
+            for (int k = i; k < 20; k++)
+                raw[235 + k] = ' ';
+        if (c == 0)
+            break;
+    }
+    /* a byte that means nothing different to REEVES (a value the Rev2 rounds the same way, a choice REEVES
+     * reads alike) goes back as the Rev2 had it: only what was really changed is changed on the Rev2 */
+    if (base && base->size() >= (size_t)RAW) {
+        Program ours, tried;
+        rev2ToProgram(raw.data(), ours);
+        for (int i = 0; i < RAW; i++) {
+            if (raw[(size_t)i] == kept[(size_t)i])
+                continue;
+            uint8_t mine = raw[(size_t)i];
+            raw[(size_t)i] = kept[(size_t)i];
+            rev2ToProgram(raw.data(), tried);
+            if (!sameSound(tried, ours))
+                raw[(size_t)i] = mine;
+        }
+    }
+    return raw;
 }
 } // namespace rv

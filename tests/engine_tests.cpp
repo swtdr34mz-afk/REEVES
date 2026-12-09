@@ -558,6 +558,36 @@ int main()
         CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
         CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
     }
+    /* the hardware link: every factory program into a Rev2's bytes and back is the same program (the cutoff within
+     * one of its steps: the Rev2 counts semitones); over a Rev2's own bytes nothing REEVES does not change moves */
+    {
+        int bad = 0;
+        for (int i = 0; i < NFACTORY; i++) {
+            Program back;
+            CHECK(rv::rev2FromRaw(rv::rev2ToRaw(FACTORY[i]), back), "hw: no program from the bytes");
+            for (int l = 0; l < 2; l++)
+                for (int q = 0; q < NLAYER; q++) {
+                    if (q == L_SEQ_ON)
+                        continue;
+                    int a = FACTORY[i].layer[l][q], b = back.layer[l][q];
+                    if (std::abs(a - b) > (q == L_CUTOFF ? 1 : 0) && bad++ < 8)
+                        std::printf("  hw: %s layer %d param %d: %d -> %d\n", FACTORY[i].name, l, q, a, b);
+                }
+        }
+        CHECK(bad == 0, "hw: %d values changed on the way to the Rev2 and back", bad);
+        /* over kept bytes: an unknown byte survives, a changed knob is the only byte that moves */
+        std::vector<uint8_t> kept = rv::rev2ToRaw(FACTORY[3]);
+        kept[125] = 77;                                     /* (a byte REEVES does not read) */
+        Program p;
+        rv::rev2FromRaw(kept, p);
+        CHECK(rv::rev2ToRaw(p, &kept) == kept, "hw: the same sound sent back changed bytes");
+        p.layer[0][L_RESO] = (int16_t)(p.layer[0][L_RESO] == 10 ? 11 : 10);
+        auto moved = rv::rev2ToRaw(p, &kept);
+        int changed = 0;
+        for (size_t k = 0; k < kept.size(); k++)
+            changed += moved[k] != kept[k];
+        CHECK(changed == 1 && moved[23] == (uint8_t)p.layer[0][L_RESO], "hw: one knob moved %d bytes", changed);
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
