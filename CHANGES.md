@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - MIDNIGHT ENGINE (pad), COLD FUSION BRASS (poly) and SUBWAY PRESSURE (bass). REEVES is an instrument to learn, not a preset dispenser
+
+## 1.10.0
+- A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - MIDNIGHT ENGINE (pad), COLD FUSION BRASS (poly) and SUBWAY PRESSURE (bass). REEVES is an instrument to learn, not a preset dispenser
 - Already had REEVES? Your own programs stay right where they are, and the old factory programs (plus seven more new SIGNATURE sounds: IRON CATHEDRAL, BLACK BLOOM, SYNC RUNNER, HALO STRINGS, NEON STEPS, AURORA DRIFT, TECTONIC) are kept for you in Programs/Legacy
 - New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
 - Reverb: a new hall - dense, wide and smooth, no more springy, metallic ring. TIME and COLOUR work as before.
