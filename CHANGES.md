@@ -7,6 +7,12 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - MIDNIGHT ENGINE (pad), COLD FUSION BRASS (poly) and SUBWAY PRESSURE (bass). REEVES is an instrument to learn, not a preset dispenser
+- Already had REEVES? Your own programs stay right where they are, and the old factory programs (plus seven more new SIGNATURE sounds: IRON CATHEDRAL, BLACK BLOOM, SYNC RUNNER, HALO STRINGS, NEON STEPS, AURORA DRIFT, TECTONIC) are kept for you in Programs/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
+- Reverb: a new hall - dense, wide and smooth, no more springy, metallic ring. TIME and COLOUR work as before.
+- Mod matrix: the display shows the whole slot at once - source, amount, destination. Click a line to pick it, drag the amount up and down (Shift for fine, double-click for 0), a plain click opens the list.
+- Panel: OSC SYNC sits between the two SHAPE buttons instead of squeezed between the knob rows; the LFO wave list no longer touches the FREQUENCY knob.
 
 ## 1.9.0
 - New: HW LINK for your real Prophet Rev2 (the button under the name). Choose its MIDI ports and CONNECT, then GET the sound being played, a program, a bank or all of them into a library (Documents/REEVES/Hardware Library, one .syx per sound, exactly as the Rev2 sent it). LOAD a sound into REEVES, PLAY it on the Rev2, or WRITE it into one of its programs.

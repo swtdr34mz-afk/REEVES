@@ -2,6 +2,8 @@
  * Copyright (C) 2026 swtdr34mz (REEVES) */
 #include "PluginProcessor.h"
 #include "PanelDialog.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 #include "Rev2Syx.h"
 #include "PluginEditor.h"
 #include "BinaryData.h"
@@ -72,6 +74,7 @@ ReevesProcessor::ReevesProcessor()
             lparam[l][p] = apvts.getParameter(layerId(l, p));
     for (int p = 0; p < NPROGRAM; p++)
         pparam[p] = apvts.getParameter(PROGRAM[p].id);
+    keepLegacyBank();
     loadUserPrograms();
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
@@ -299,6 +302,28 @@ bool ReevesProcessor::programFromXml(const juce::XmlElement &x, Program &p)
             s.length = PSEQ_STEPS;
     }
     return true;
+}
+
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had REEVES before keeps the rest,
+ * written once as their own programs into Programs/Legacy (new players start without it). Their own programs are
+ * never touched. */
+void ReevesProcessor::keepLegacyBank()
+{
+    auto base = pdlg::docsOrAppData();
+    bool usedBefore = winsize::file("REEVES").existsAsFile() || base.getChildFile("REEVES").isDirectory();
+    if (!welcome::firstRun("REEVES", usedBefore))
+        return;
+    auto folder = programFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    for (int i = 0; i < NLEGACY; i++) {
+        juce::XmlElement x("REEVESPROGRAM");
+        programToXml(LEGACY[i], x);
+        auto f = folder.getChildFile(juce::String(i + 1).paddedLeft('0', 3) + " "
+                                     + juce::File::createLegalFileName(juce::String(LEGACY[i].name)) + ".reeves");
+        if (!f.existsAsFile())
+            x.writeTo(f);
+    }
 }
 
 void ReevesProcessor::loadUserPrograms()

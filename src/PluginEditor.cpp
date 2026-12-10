@@ -354,9 +354,36 @@ public:
         g.setFont(mono(14.2f));
         auto top = in.removeFromTop(15.0f);
         g.drawText(pn + (l ? "  B" : "  A") + (proc.compare ? " CMP" : ""), top, Justification::centredLeft, false);
-        g.drawText(String((int)std::lround(proc.bpmNow.load())), top, Justification::centredRight, false);
-        in.removeFromTop(1.0f);
         auto page = panel.page;
+        g.drawText(page == Panel::P_MOD ? "MOD " + String(panel.modSlot + 1) + "/8" : String((int)std::lround(proc.bpmNow.load())), top,
+                   Justification::centredRight, false);
+        in.removeFromTop(1.0f);
+        if (page == Panel::P_MOD) {
+            /* the slot as a matrix line (as on F1VE): source, amount, destination - click a line to take it in hand,
+               drag the amount up and down (Shift for fine, double-click for 0), a plain click opens the list */
+            auto es = panel.entries();
+            if (es.size() < 4)
+                return;
+            const int ORDER[3] = { 1, 3, 2 };
+            const float H[3] = { 0.3f, 0.4f, 0.3f };
+            const float total = in.getHeight();
+            for (int k = 0; k < 3; k++) {
+                int i = ORDER[k];
+                auto row = in.removeFromTop(total * H[k]);
+                modRow[k] = row;
+                if (i == panel.item) {
+                    g.setColour(col::oled.withAlpha(0.16f));
+                    g.fillRoundedRectangle(row, 2.0f);
+                }
+                g.setColour(col::oled);
+                const bool amt = i == 3;
+                g.setFont(amt ? mono(row.getHeight() * 0.82f) : sans(row.getHeight() * 0.72f));
+                auto &e = es[(size_t)i];
+                g.drawFittedText(e.text ? e.text(e.get()) : String(e.get()), row.reduced(3.0f, 0.0f).toNearestInt(),
+                                 amt ? Justification::centred : Justification::centredLeft, 1, 0.7f);
+            }
+            return;
+        }
         if (page == Panel::P_HOME) {
             g.setFont(sans(15.5f));
             g.drawText(proc.programName(), in.removeFromTop(17.0f), Justification::centredLeft, true);
@@ -459,6 +486,20 @@ public:
             drawStep(e.position);
             return;
         }
+        dragFrom = -1;
+        dragged = false;
+        if (panel.page == Panel::P_MOD) {
+            const int ORDER[3] = { 1, 3, 2 };
+            for (int k = 0; k < 3; k++)
+                if (modRow[k].contains(e.position)) {
+                    panel.item = ORDER[k];
+                    repaint();
+                    if (panel.item == 3) {           /* the amount: a drag sets it, a plain click opens the list */
+                        dragFrom = e.getPosition().y;
+                        return;
+                    }
+                }
+        }
         if (panel.page == Panel::P_HOME)
             panel.programMenu(getScreenBounds());
         else if (panel.page != Panel::P_POLYREC)
@@ -468,9 +509,35 @@ public:
     {
         if (panel.page == Panel::P_STEPS)
             drawStep(e.position);
+        if (panel.page != Panel::P_MOD || panel.item != 3 || dragFrom < 0)
+            return;
+        int px = e.mods.isShiftDown() ? 8 : 2;   /* 2 px a step; Shift for fine */
+        int steps = (dragFrom - e.getPosition().y) / px;
+        if (steps != 0) {
+            panel.valueTurn(steps);
+            dragFrom -= steps * px;
+            dragged = true;
+        }
+    }
+    void mouseUp(const juce::MouseEvent &e) override
+    {
+        if (panel.page == Panel::P_MOD && panel.item == 3 && dragFrom >= 0 && !dragged && !e.mods.isPopupMenu())
+            panel.entryMenu(getScreenBounds());
+        dragFrom = -1;
+    }
+    void mouseDoubleClick(const juce::MouseEvent &) override
+    {
+        if (panel.page == Panel::P_MOD && panel.item == 3) {
+            auto es = panel.entries();
+            if (es.size() > 3 && es[3].lo <= 0 && es[3].hi >= 0)
+                es[3].set(0);                    /* back to 0 */
+        }
     }
 
 private:
+    juce::Rectangle<float> modRow[3];
+    int dragFrom = -1;
+    bool dragged = false;
     void drawStep(juce::Point<float> p)
     {
         auto b = stepsArea;
@@ -1236,12 +1303,12 @@ void Panel::build()
                },
                [] { return false; })
             ->param = [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE); };
-        auto *ll = leds(150, 203, NLFOSHAPE, LS, [this](int i) { return proc.value(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE) == i ? 1.0f : 0.0f; },
+        auto *ll = leds(147, 203, NLFOSHAPE, LS, [this](int i) { return proc.value(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE) == i ? 1.0f : 0.0f; },
              [this](int i) { proc.setValue(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE, i); });
         ll->param = [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE); };
-        lknob(220, 225, LFO_FREQ);
+        lknob(223, 225, LFO_FREQ);
         lknob(145, 292, LFO_DEST);
-        lknob(220, 292, LFO_AMT);
+        lknob(223, 292, LFO_AMT);
         auto lt = [this](int off) {
             return [this, off] {
                 int l = layer(), p = L_LFO1 + lfoSel * LFO_N + off;
@@ -1334,7 +1401,7 @@ void Panel::build()
         knob(300, 382, L_O1_SHMOD);
         knob(372, 382, L_SUB);
         knob(445, 382, L_NOISE);
-        button(118, 420, toggle(L_SYNC), isOn(L_SYNC))->param = P(L_SYNC);
+        button(205, 407, toggle(L_SYNC), isOn(L_SYNC))->param = P(L_SYNC);
         knob(85, 448, L_O2_FREQ);
         knob(152, 448, L_O2_FINE);
         shapeBtn(205, 440, L_O2_SHAPE);
@@ -1525,10 +1592,10 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         underB(128, 222, "SHAPE");
         for (int i = 0; i < NLFOSHAPE; i++)
             small(Rectangle<float>(X(150) + 9.0f, Y(203) - LS * 0.5f + LS * (float)i, 80.0f, LS), LFOSHAPE_NAME[i], Justification::centredLeft, 9.8f);
-        under(220, 225, "FREQUENCY", 10.0f);
+        under(223, 225, "FREQUENCY", 10.0f);
         underB(270, 222, "CLK SYNC", 8.5f);
         under(145, 292, "DESTINATION", 10.0f);
-        under(220, 292, "AMOUNT");
+        under(223, 292, "AMOUNT");
         underB(270, 288, "KEY SYNC", 8.5f);
     }
     under(334, 228, "BPM");
@@ -1572,7 +1639,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.setFont(font(Face::title, 10.0f));
         g.setColour(col::legend);
         g.setFont(font(Face::title, 10.0f * FS));
-        g.drawText("SYNC", Rectangle<float>(X(118) - 23.0f - 50.0f, Y(420) - 8.0f, 50.0f, 16.0f), Justification::centredRight, false);
+        g.drawText("SYNC", Rectangle<float>(X(205) + 23.0f, Y(407) - 8.0f, 50.0f, 16.0f), Justification::centredLeft, false);   /* (between the SHAPE buttons, its name beside it: room to breathe) */
         under(85, 448, "OSC 2 FREQ", 10.0f);
         under(152, 448, "FINE TUNE", 10.0f);
         underB(205, 440, "SHAPE");
@@ -1771,6 +1838,21 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
         if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
         return f;
     });
+    if (welcome::pending("REEVES")) {
+        welcome::Card::Info wi;
+        wi.plugin = "REEVES";
+        wi.title = "REEVES";
+        wi.glow = rvui::col::redLed;
+        for (int i = 1; i < rv::NFACTORY && i <= 3; i++)
+            { juce::String n(rv::FACTORY[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<ReevesEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 /* the "?": right beside the PHONE button, the same place in every plugin */
@@ -1792,6 +1874,8 @@ void ReevesEditor::placeHw()
 
 void ReevesEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     placeHelp();
     placeHw();
     float s = (float)getWidth() / (float)ReevesPanel::W;

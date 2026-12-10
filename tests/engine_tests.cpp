@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <cstring>
 
 using namespace rv;
 static int fails = 0;
@@ -58,23 +59,28 @@ static void chord(Engine &e, bool on)
 
 int main()
 {
+    /* the factory: INIT PATCH + three SIGNATURE sounds; the old programs kept as LEGACY */
+    CHECK(NFACTORY == 4 && std::strcmp(FACTORY[0].name, "Init Patch") == 0, "factory: %d, first %s", NFACTORY, FACTORY[0].name);
+    CHECK(NLEGACY > 16, "legacy: %d", NLEGACY);
+    std::vector<Program> ALL(FACTORY, FACTORY + NFACTORY);
+    ALL.insert(ALL.end(), LEGACY, LEGACY + NLEGACY);
     /* every factory program, three rates */
     const double rates[3] = {44100.0, 48000.0, 96000.0};
     for (double sr : rates)
-        for (int p = 0; p < NFACTORY; p++) {
+        for (int p = 0; p < (int)ALL.size(); p++) {
             Engine e;
             e.prepare(sr);
-            e.setProgram(FACTORY[p]);
+            e.setProgram(ALL[p]);
             e.host(false, 0.0, 120.0, false);
             chord(e, true);
             Stats a = run(e, (int)(sr * 1.5));
             chord(e, false);
             Stats b = run(e, (int)(sr * 1.0));
-            CHECK(!a.nan && !b.nan, "%s @%g: NaN", FACTORY[p].name, sr);
-            CHECK(a.peak < 4.0f, "%s @%g: peak %.2f", FACTORY[p].name, sr, a.peak);
-            CHECK(a.rms > 0.003f, "%s @%g: too quiet (rms %.4f)", FACTORY[p].name, sr, a.rms);
+            CHECK(!a.nan && !b.nan, "%s @%g: NaN", ALL[p].name, sr);
+            CHECK(a.peak < 4.0f, "%s @%g: peak %.2f", ALL[p].name, sr, a.peak);
+            CHECK(a.rms > 0.003f, "%s @%g: too quiet (rms %.4f)", ALL[p].name, sr, a.rms);
             if (sr == 44100.0)
-                std::printf("  %-20s peak %.2f rms %.3f\n", FACTORY[p].name, a.peak, a.rms);
+                std::printf("  %-20s peak %.2f rms %.3f\n", ALL[p].name, a.peak, a.rms);
         }
     /* every effect, the filter both ways, resonance at the top */
     for (int fx = 0; fx < NFXTYPE; fx++)
@@ -186,8 +192,8 @@ int main()
         Engine a, b;
         a.prepare(44100.0);
         b.prepare(44100.0);
-        a.setProgram(FACTORY[1]);
-        b.setProgram(FACTORY[1]);
+        a.setProgram(LEGACY[LEGACY_OLD + 1]);
+        b.setProgram(LEGACY[LEGACY_OLD + 1]);
         chord(a, true);
         chord(b, true);
         std::vector<float> L1(44100), R1(44100), L2(44100), R2(44100);
@@ -321,7 +327,7 @@ int main()
     {
         Engine e;
         e.prepare(44100.0);
-        Program p = FACTORY[0];
+        Program p = LEGACY[LEGACY_OLD + 0];
         p.prog[G_LAYER_MODE] = LM_STACK;
         e.setProgram(p);
         chord(e, true);
@@ -340,7 +346,7 @@ int main()
     {
         Engine e;
         e.prepare(48000.0);
-        Program p = FACTORY[0];
+        Program p = LEGACY[LEGACY_OLD + 0];
         p.prog[G_LAYER_MODE] = LM_STACK;
         p.layer[0][L_FX_ON] = p.layer[1][L_FX_ON] = 1;
         p.layer[0][L_FX_TYPE] = FX_REVERB;
@@ -498,7 +504,7 @@ int main()
         for (const auto &ev : evs) {
             Engine e;
             e.prepare(48000.0);
-            Program p = FACTORY[0];
+            Program p = LEGACY[LEGACY_OLD + 0];
             p.layer[0][ev.p] = (int16_t)ev.from;
             if (ev.p == L_FX_TYPE) p.layer[0][L_FX_ON] = 1;
             if (ev.p == L_FX_ON || ev.p == L_FX_TYPE) p.layer[0][L_FX_MIX] = 90;
@@ -532,7 +538,7 @@ int main()
     {
         auto render = [&](bool mpe, int bendCh, int slideCh) {
             Engine e;
-            e.prepare(48000.0); e.setProgram(FACTORY[0]); e.host(false, 0.0, 120.0, false);
+            e.prepare(48000.0); e.setProgram(LEGACY[LEGACY_OLD + 0]); e.host(false, 0.0, 120.0, false);
             e.setMpe(mpe);
             e.noteChannel(3);
             e.noteOn(60, 0.8f);
@@ -576,7 +582,7 @@ int main()
         }
         CHECK(bad == 0, "hw: %d values changed on the way to the Rev2 and back", bad);
         /* over kept bytes: an unknown byte survives, a changed knob is the only byte that moves */
-        std::vector<uint8_t> kept = rv::rev2ToRaw(FACTORY[3]);
+        std::vector<uint8_t> kept = rv::rev2ToRaw(LEGACY[LEGACY_OLD + 3]);
         kept[125] = 77;                                     /* (a byte REEVES does not read) */
         Program p;
         rv::rev2FromRaw(kept, p);
