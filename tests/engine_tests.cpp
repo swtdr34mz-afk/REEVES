@@ -186,8 +186,8 @@ int main()
         Engine a, b;
         a.prepare(44100.0);
         b.prepare(44100.0);
-        a.setProgram(FACTORY[NSIG + 1]);
-        b.setProgram(FACTORY[NSIG + 1]);
+        a.setProgram(FACTORY[NSIGNATURE + 1]);
+        b.setProgram(FACTORY[NSIGNATURE + 1]);
         chord(a, true);
         chord(b, true);
         std::vector<float> L1(44100), R1(44100), L2(44100), R2(44100);
@@ -321,7 +321,7 @@ int main()
     {
         Engine e;
         e.prepare(44100.0);
-        Program p = FACTORY[NSIG + 0];
+        Program p = FACTORY[NSIGNATURE + 0];
         p.prog[G_LAYER_MODE] = LM_STACK;
         e.setProgram(p);
         chord(e, true);
@@ -340,7 +340,7 @@ int main()
     {
         Engine e;
         e.prepare(48000.0);
-        Program p = FACTORY[NSIG + 0];
+        Program p = FACTORY[NSIGNATURE + 0];
         p.prog[G_LAYER_MODE] = LM_STACK;
         p.layer[0][L_FX_ON] = p.layer[1][L_FX_ON] = 1;
         p.layer[0][L_FX_TYPE] = FX_REVERB;
@@ -498,7 +498,7 @@ int main()
         for (const auto &ev : evs) {
             Engine e;
             e.prepare(48000.0);
-            Program p = FACTORY[NSIG + 0];
+            Program p = FACTORY[NSIGNATURE + 0];
             p.layer[0][ev.p] = (int16_t)ev.from;
             if (ev.p == L_FX_TYPE) p.layer[0][L_FX_ON] = 1;
             if (ev.p == L_FX_ON || ev.p == L_FX_TYPE) p.layer[0][L_FX_MIX] = 90;
@@ -532,7 +532,7 @@ int main()
     {
         auto render = [&](bool mpe, int bendCh, int slideCh) {
             Engine e;
-            e.prepare(48000.0); e.setProgram(FACTORY[NSIG + 0]); e.host(false, 0.0, 120.0, false);
+            e.prepare(48000.0); e.setProgram(FACTORY[NSIGNATURE + 0]); e.host(false, 0.0, 120.0, false);
             e.setMpe(mpe);
             e.noteChannel(3);
             e.noteOn(60, 0.8f);
@@ -576,7 +576,7 @@ int main()
         }
         CHECK(bad == 0, "hw: %d values changed on the way to the Rev2 and back", bad);
         /* over kept bytes: an unknown byte survives, a changed knob is the only byte that moves */
-        std::vector<uint8_t> kept = rv::rev2ToRaw(FACTORY[NSIG + 3]);
+        std::vector<uint8_t> kept = rv::rev2ToRaw(FACTORY[NSIGNATURE + 3]);
         kept[125] = 77;                                     /* (a byte REEVES does not read) */
         Program p;
         rv::rev2FromRaw(kept, p);

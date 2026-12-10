@@ -561,7 +561,7 @@ Program newShape(Program p)
 
 /* The programs' levels evened out (measured: the loudest 100 ms of a chord, aimed at -19 dB; the sequences' and the
  * arp's never cut), in percent of their PROGRAM VOLUME */
-const int LEVEL[NFACTORY - NSIG] = {126,90,77,127,96,127,181,127,127,127,80,93,68,59,127,116,37,46,127,125,61,127,103,127,127,127,124,60,127,55,127,32};
+const int LEVEL[NFACTORY - NSIGNATURE] = {126,90,77,127,96,127,181,127,127,127,80,93,68,59,127,116,37,46,127,125,61,127,103,127,127,127,124,60,127,55,127,32};
 Program level(Program p, int pct)
 {
     for (auto &L : p.layer)
@@ -630,7 +630,7 @@ Program newAmpEnv(Program p)
 }
 
 /* the SIGNATURE programs' levels: a chord's (a mono one's single note's) loudest 100 ms aimed at -19 dB, in percent */
-const int SIGLEVEL[NSIG] = {75,61,78,73,58,98,127,127,54,94,115,94,127,127,127,70,107};
+const int SIGLEVEL[NSIGNATURE] = {75,61,78,73,58,98,127,127,54,94,115,94,127,127,127,70,107};
 #define SIG(i) level(signature(i), SIGLEVEL[i])
 const Program FACTORY[NFACTORY] = {
     SIG(0), SIG(1), SIG(2), SIG(3), SIG(4), SIG(5), SIG(6), SIG(7), SIG(8), SIG(9), SIG(10), SIG(11), SIG(12), SIG(13),
