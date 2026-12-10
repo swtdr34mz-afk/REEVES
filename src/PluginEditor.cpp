@@ -1303,12 +1303,12 @@ void Panel::build()
                },
                [] { return false; })
             ->param = [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE); };
-        auto *ll = leds(150, 203, NLFOSHAPE, LS, [this](int i) { return proc.value(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE) == i ? 1.0f : 0.0f; },
+        auto *ll = leds(147, 203, NLFOSHAPE, LS, [this](int i) { return proc.value(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE) == i ? 1.0f : 0.0f; },
              [this](int i) { proc.setValue(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE, i); });
         ll->param = [this]() -> juce::RangedAudioParameter * { return proc.lp(layer(), L_LFO1 + lfoSel * LFO_N + LFO_SHAPE); };
-        lknob(220, 225, LFO_FREQ);
+        lknob(223, 225, LFO_FREQ);
         lknob(145, 292, LFO_DEST);
-        lknob(220, 292, LFO_AMT);
+        lknob(223, 292, LFO_AMT);
         auto lt = [this](int off) {
             return [this, off] {
                 int l = layer(), p = L_LFO1 + lfoSel * LFO_N + off;
@@ -1401,7 +1401,7 @@ void Panel::build()
         knob(300, 382, L_O1_SHMOD);
         knob(372, 382, L_SUB);
         knob(445, 382, L_NOISE);
-        button(118, 420, toggle(L_SYNC), isOn(L_SYNC))->param = P(L_SYNC);
+        button(205, 407, toggle(L_SYNC), isOn(L_SYNC))->param = P(L_SYNC);
         knob(85, 448, L_O2_FREQ);
         knob(152, 448, L_O2_FINE);
         shapeBtn(205, 440, L_O2_SHAPE);
@@ -1592,10 +1592,10 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         underB(128, 222, "SHAPE");
         for (int i = 0; i < NLFOSHAPE; i++)
             small(Rectangle<float>(X(150) + 9.0f, Y(203) - LS * 0.5f + LS * (float)i, 80.0f, LS), LFOSHAPE_NAME[i], Justification::centredLeft, 9.8f);
-        under(220, 225, "FREQUENCY", 10.0f);
+        under(223, 225, "FREQUENCY", 10.0f);
         underB(270, 222, "CLK SYNC", 8.5f);
         under(145, 292, "DESTINATION", 10.0f);
-        under(220, 292, "AMOUNT");
+        under(223, 292, "AMOUNT");
         underB(270, 288, "KEY SYNC", 8.5f);
     }
     under(334, 228, "BPM");
@@ -1639,7 +1639,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.setFont(font(Face::title, 10.0f));
         g.setColour(col::legend);
         g.setFont(font(Face::title, 10.0f * FS));
-        g.drawText("SYNC", Rectangle<float>(X(118) - 23.0f - 50.0f, Y(420) - 8.0f, 50.0f, 16.0f), Justification::centredRight, false);
+        g.drawText("SYNC", Rectangle<float>(X(205) + 23.0f, Y(407) - 8.0f, 50.0f, 16.0f), Justification::centredLeft, false);   /* (between the SHAPE buttons, its name beside it: room to breathe) */
         under(85, 448, "OSC 2 FREQ", 10.0f);
         under(152, 448, "FINE TUNE", 10.0f);
         underB(205, 440, "SHAPE");
