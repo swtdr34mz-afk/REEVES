@@ -271,7 +271,7 @@ int main(int argc, char **argv)
         char b[64] = {};
         pn &= p.d(effGetProgramNameIndexed, i, 0, b) == 1 && b[0] && std::strlen(b) <= 24;
     }
-    check(pn && p.e->numPrograms == 32, "32 programs, each named");
+    check(pn && p.e->numPrograms == 43, "43 programs (INIT + 3 SIGNATURE + 39 Legacy), each named");
     prepare(p, 512);
 
     const int LEN = 44100 * 5;
@@ -318,7 +318,7 @@ int main(int argc, char **argv)
 
     /* the poly sequencer: the program's own sequence plays on PLAY, on the MPC's tempo; and stops */
     {
-        p.d(effSetProgram, 0, 8);        /* (Poly Sequence) */
+        p.d(effSetProgram, 0, 19);       /* (Poly Sequence: 4 factory + 7 SIGNATURE in Legacy + 8) */
         render(p, 4410, {}, {256});
         int play = param(p, "A Seq Play");
         p.e->setParameter(p.e, play, 1.0f);
