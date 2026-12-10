@@ -354,9 +354,36 @@ public:
         g.setFont(mono(14.2f));
         auto top = in.removeFromTop(15.0f);
         g.drawText(pn + (l ? "  B" : "  A") + (proc.compare ? " CMP" : ""), top, Justification::centredLeft, false);
-        g.drawText(String((int)std::lround(proc.bpmNow.load())), top, Justification::centredRight, false);
-        in.removeFromTop(1.0f);
         auto page = panel.page;
+        g.drawText(page == Panel::P_MOD ? "MOD " + String(panel.modSlot + 1) + "/8" : String((int)std::lround(proc.bpmNow.load())), top,
+                   Justification::centredRight, false);
+        in.removeFromTop(1.0f);
+        if (page == Panel::P_MOD) {
+            /* the slot as a matrix line (as on F1VE): source, amount, destination - click a line to take it in hand,
+               drag the amount up and down (Shift for fine, double-click for 0), a plain click opens the list */
+            auto es = panel.entries();
+            if (es.size() < 4)
+                return;
+            const int ORDER[3] = { 1, 3, 2 };
+            const float H[3] = { 0.3f, 0.4f, 0.3f };
+            const float total = in.getHeight();
+            for (int k = 0; k < 3; k++) {
+                int i = ORDER[k];
+                auto row = in.removeFromTop(total * H[k]);
+                modRow[k] = row;
+                if (i == panel.item) {
+                    g.setColour(col::oled.withAlpha(0.16f));
+                    g.fillRoundedRectangle(row, 2.0f);
+                }
+                g.setColour(col::oled);
+                const bool amt = i == 3;
+                g.setFont(amt ? mono(row.getHeight() * 0.82f) : sans(row.getHeight() * 0.72f));
+                auto &e = es[(size_t)i];
+                g.drawFittedText(e.text ? e.text(e.get()) : String(e.get()), row.reduced(3.0f, 0.0f).toNearestInt(),
+                                 amt ? Justification::centred : Justification::centredLeft, 1, 0.7f);
+            }
+            return;
+        }
         if (page == Panel::P_HOME) {
             g.setFont(sans(15.5f));
             g.drawText(proc.programName(), in.removeFromTop(17.0f), Justification::centredLeft, true);
@@ -459,6 +486,20 @@ public:
             drawStep(e.position);
             return;
         }
+        dragFrom = -1;
+        dragged = false;
+        if (panel.page == Panel::P_MOD) {
+            const int ORDER[3] = { 1, 3, 2 };
+            for (int k = 0; k < 3; k++)
+                if (modRow[k].contains(e.position)) {
+                    panel.item = ORDER[k];
+                    repaint();
+                    if (panel.item == 3) {           /* the amount: a drag sets it, a plain click opens the list */
+                        dragFrom = e.getPosition().y;
+                        return;
+                    }
+                }
+        }
         if (panel.page == Panel::P_HOME)
             panel.programMenu(getScreenBounds());
         else if (panel.page != Panel::P_POLYREC)
@@ -468,9 +509,35 @@ public:
     {
         if (panel.page == Panel::P_STEPS)
             drawStep(e.position);
+        if (panel.page != Panel::P_MOD || panel.item != 3 || dragFrom < 0)
+            return;
+        int px = e.mods.isShiftDown() ? 8 : 2;   /* 2 px a step; Shift for fine */
+        int steps = (dragFrom - e.getPosition().y) / px;
+        if (steps != 0) {
+            panel.valueTurn(steps);
+            dragFrom -= steps * px;
+            dragged = true;
+        }
+    }
+    void mouseUp(const juce::MouseEvent &e) override
+    {
+        if (panel.page == Panel::P_MOD && panel.item == 3 && dragFrom >= 0 && !dragged && !e.mods.isPopupMenu())
+            panel.entryMenu(getScreenBounds());
+        dragFrom = -1;
+    }
+    void mouseDoubleClick(const juce::MouseEvent &) override
+    {
+        if (panel.page == Panel::P_MOD && panel.item == 3) {
+            auto es = panel.entries();
+            if (es.size() > 3 && es[3].lo <= 0 && es[3].hi >= 0)
+                es[3].set(0);                    /* back to 0 */
+        }
     }
 
 private:
+    juce::Rectangle<float> modRow[3];
+    int dragFrom = -1;
+    bool dragged = false;
     void drawStep(juce::Point<float> p)
     {
         auto b = stepsArea;

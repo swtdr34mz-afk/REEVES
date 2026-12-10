@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Mod matrix: the display shows the whole slot at once - source, amount, destination. Click a line to pick it, drag the amount up and down (Shift for fine, double-click for 0), a plain click opens the list.
 
 ## 1.9.0
 - New: HW LINK for your real Prophet Rev2 (the button under the name). Choose its MIDI ports and CONNECT, then GET the sound being played, a program, a bank or all of them into a library (Documents/REEVES/Hardware Library, one .syx per sound, exactly as the Rev2 sent it). LOAD a sound into REEVES, PLAY it on the Rev2, or WRITE it into one of its programs.
