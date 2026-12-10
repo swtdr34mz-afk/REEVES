@@ -382,6 +382,163 @@ Program make(int i)
     default: return B("Basic Program");
     }
 }
+
+/* ------------------------------------------------------------------------------------------------ SIGNATURE ---
+ * The Rev2's character in 17 programs, voiced by ear against recordings of the instrument: in today's units (no
+ * conversion below), each levelled by its PROGRAM VOLUME. */
+Program signature(int i)
+{
+    switch (i) {
+    case 0: {                                    /* the warm, slow-moving poly pad the Rev2 is known for */
+        B b("Warm Poly Pad");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O1_FINE, -5},
+               {L_O2_FINE, 6}, {L_SLOP, 30}, {L_CUTOFF, 88}, {L_RESO, 14}, {L_FENV_AMT, 22}, {L_FATT, 50}, {L_FDEC, 80},
+               {L_FSUS, 60}, {L_FREL, 90}, {L_KEYAMT, 40}, {L_AATT, 34}, {L_ADEC, 80}, {L_ASUS, 127}, {L_AREL, 100},
+               {L_PAN_SPREAD, 100}, {L_FX_ON, 1}, {L_FX_TYPE, FX_REVERB}, {L_FX_MIX, 52}, {L_FX_P1, 230}, {L_FX_P2, 40}});
+        b.lfo(2, 22, LS_TRI, 14, MD_OSC_SHAPE).lfo(0, 64, LS_TRI, 0, MD_OSC_FREQ).mod(0, MS_MODWHEEL, MD_LFO1_AMT, 20);
+        return b;
+    }
+    case 1: {                                    /* saw and pulse, the pulse slowly breathing, chorus and a long hall */
+        B b("First Light");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 45}, {L_O2_FINE, 5},
+               {L_OSC_MIX, 70}, {L_SLOP, 26}, {L_CUTOFF, 88}, {L_RESO, 10}, {L_FENV_AMT, 26}, {L_FATT, 40}, {L_FDEC, 76},
+               {L_FSUS, 70}, {L_FREL, 88}, {L_KEYAMT, 40}, {L_AATT, 26}, {L_ADEC, 80}, {L_ASUS, 127}, {L_AREL, 90},
+               {L_PAN_SPREAD, 100}, {L_FX_ON, 1}, {L_FX_TYPE, FX_REVERB}, {L_FX_MIX, 48}, {L_FX_P1, 220}, {L_FX_P2, 50}});
+        b.lfo(1, 30, LS_TRI, 18, MD_OSC2_SHAPE).lfo(0, 64, LS_TRI, 0, MD_OSC_FREQ).mod(0, MS_MODWHEEL, MD_LFO1_AMT, 20);
+        return b;
+    }
+    case 2: {                                    /* big, bright, wide chords: two detuned saws and a breath of noise */
+        B b("Fat Poly");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O1_FINE, -10},
+               {L_O2_FINE, 11}, {L_SLOP, 40}, {L_NOISE, 40}, {L_CUTOFF, 134}, {L_RESO, 10}, {L_FENV_AMT, 16},
+               {L_FDEC, 70}, {L_FSUS, 80}, {L_KEYAMT, 50}, {L_AATT, 6}, {L_ADEC, 70}, {L_ASUS, 127}, {L_AREL, 50},
+               {L_PAN_SPREAD, 120}, {L_FX_ON, 1}, {L_FX_TYPE, FX_REVERB}, {L_FX_MIX, 30}, {L_FX_P1, 120}, {L_FX_P2, 80}});
+        return b;
+    }
+    case 3: {                                    /* pulse-width movement, bright and wide */
+        B b("Poly Moly");
+        b.set({{L_O1_SHAPE, SH_PULSE}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 40}, {L_O2_SHMOD, 50}, {L_O2_FREQ, 48},
+               {L_O2_FINE, 4}, {L_OSC_MIX, 52}, {L_SLOP, 24}, {L_NOISE, 30}, {L_CUTOFF, 134}, {L_RESO, 16}, {L_FENV_AMT, 14},
+               {L_FDEC, 80}, {L_FSUS, 90}, {L_KEYAMT, 50}, {L_AATT, 12}, {L_ADEC, 90}, {L_ASUS, 120}, {L_AREL, 82},
+               {L_PAN_SPREAD, 127}, {L_FX_ON, 1}, {L_FX_TYPE, FX_CHORUS}, {L_FX_MIX, 70}, {L_FX_P1, 60}, {L_FX_P2, 90}});
+        b.lfo(0, 38, LS_TRI, 30, MD_OSC_SHAPE).lfo(1, 26, LS_TRI, 10, MD_CUTOFF);
+        return b;
+    }
+    case 4: {                                    /* a slow bow: half a second in, a gentle vibrato */
+        B b("Swell Pad");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O2_FINE, 7},
+               {L_SLOP, 20}, {L_CUTOFF, 84}, {L_RESO, 12}, {L_FENV_AMT, 30}, {L_FATT, 62}, {L_FDEC, 90}, {L_FSUS, 80},
+               {L_FREL, 60}, {L_KEYAMT, 45}, {L_AATT, 66}, {L_ADEC, 80}, {L_ASUS, 127}, {L_AREL, 40}, {L_PAN_SPREAD, 20}});
+        b.lfo(0, 46, LS_TRI, 5, MD_OSC_FREQ);
+        return b;
+    }
+    case 5: {                                    /* the Rev2's plucky filter bass: a snap of the envelope, mono */
+        B b("Rev Bass");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 40}, {L_O1_FREQ, 24},
+               {L_O2_FREQ, 24}, {L_O2_FINE, 4}, {L_SUB, 80}, {L_CUTOFF, 48}, {L_RESO, 22}, {L_FENV_AMT, 50},
+               {L_FDEC, 46}, {L_FSUS, 0}, {L_FREL, 40}, {L_FVEL, 30}, {L_KEYAMT, 40}, {L_ADEC, 64}, {L_ASUS, 14},
+               {L_AREL, 45}, {L_UNISON, 1}, {L_UNI_MODE, 2}, {L_UNI_DETUNE, 2}, {L_KEY_MODE, KM_LAST}, {L_SLOP, 10}});
+        return b;
+    }
+    case 6: {                                    /* plucked bass chords with a wet, resonant snap */
+        B b("Medusa Bass");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O1_FREQ, 24},
+               {L_O2_FREQ, 24}, {L_O2_FINE, 8}, {L_SUB, 50}, {L_CUTOFF, 55}, {L_RESO, 40}, {L_FENV_AMT, 50},
+               {L_FDEC, 52}, {L_FSUS, 0}, {L_FREL, 50}, {L_FVEL, 40}, {L_KEYAMT, 50}, {L_ADEC, 62}, {L_ASUS, 0},
+               {L_AREL, 50}, {L_PAN_SPREAD, 20}, {L_SLOP, 16}});
+        return b;
+    }
+    case 7: {                                    /* short and funky: a quick envelope, a little resonance */
+        B b("Funk Bass");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 30}, {L_O1_FREQ, 24},
+               {L_O2_FREQ, 24}, {L_SUB, 90}, {L_CUTOFF, 50}, {L_RESO, 28}, {L_FENV_AMT, 56}, {L_FDEC, 36}, {L_FSUS, 0},
+               {L_FVEL, 50}, {L_KEYAMT, 50}, {L_ADEC, 50}, {L_ASUS, 20}, {L_AREL, 18}, {L_AVEL, 40}, {L_UNISON, 1},
+               {L_UNI_MODE, 1}, {L_KEY_MODE, KM_LAST}, {L_GLIDE, 1}, {L_O1_GLIDE, 24}, {L_O2_GLIDE, 24},
+               {L_GLIDE_MODE, GM_RATE_A}});
+        return b;
+    }
+    case 8: {                                    /* a sine-like boom with a pitch drop, gliding, a touch of drive */
+        B b("808 Boom");
+        b.set({{L_O1_SHAPE, SH_TRI}, {L_O1_SHMOD, 0}, {L_O2_SHAPE, SH_OFF}, {L_OSC_MIX, 0}, {L_O1_FREQ, 24},
+               {L_SUB, 40}, {L_CUTOFF, 60}, {L_RESO, 0}, {L_FENV_AMT, 18}, {L_FDEC, 50}, {L_FSUS, 0}, {L_KEYAMT, 64},
+               {L_ADEC, 72}, {L_ASUS, 0}, {L_AREL, 60}, {L_E3_DEST, MD_OSC_FREQ}, {L_E3_AMT, 18}, {L_E3DEC, 34},
+               {L_UNISON, 1}, {L_UNI_MODE, 1}, {L_KEY_MODE, KM_LAST}, {L_GLIDE, 1}, {L_O1_GLIDE, 44},
+               {L_GLIDE_MODE, GM_RATE_A}, {L_FX_ON, 1}, {L_FX_TYPE, FX_DISTORTION}, {L_FX_MIX, 60}, {L_FX_P1, 150},
+               {L_FX_P2, 30}});
+        return b;
+    }
+    case 9: {                                    /* bright little chord stabs */
+        B b("Coin Stab");
+        b.set({{L_O1_SHAPE, SH_PULSE}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 35}, {L_O2_SHMOD, 0}, {L_O2_FREQ, 48},
+               {L_OSC_MIX, 50}, {L_CUTOFF, 92}, {L_RESO, 18}, {L_FENV_AMT, 46}, {L_FDEC, 40}, {L_FSUS, 0}, {L_FVEL, 30},
+               {L_KEYAMT, 60}, {L_ADEC, 46}, {L_ASUS, 0}, {L_AREL, 36}, {L_PAN_SPREAD, 14}, {L_SLOP, 12}});
+        return b;
+    }
+    case 10: {                                   /* plucked chords in a room */
+        B b("Free Chords");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 30}, {L_O2_FINE, 6},
+               {L_OSC_MIX, 60}, {L_SLOP, 20}, {L_CUTOFF, 70}, {L_RESO, 16}, {L_FENV_AMT, 50}, {L_FDEC, 50}, {L_FSUS, 10},
+               {L_FREL, 50}, {L_FVEL, 30}, {L_KEYAMT, 50}, {L_ADEC, 62}, {L_ASUS, 24}, {L_AREL, 60}, {L_PAN_SPREAD, 90},
+               {L_FX_ON, 1}, {L_FX_TYPE, FX_REVERB}, {L_FX_MIX, 38}, {L_FX_P1, 130}, {L_FX_P2, 60}});
+        return b;
+    }
+    case 11: {                                   /* a narrow pulse with a snappy filter: clav for a TV theme */
+        B b("Sitcom Clav");
+        b.set({{L_O1_SHAPE, SH_PULSE}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 18}, {L_O2_SHMOD, 30}, {L_O2_FINE, 5},
+               {L_CUTOFF, 50}, {L_RESO, 30}, {L_FENV_AMT, 62}, {L_FDEC, 40}, {L_FSUS, 0}, {L_FVEL, 50}, {L_KEYAMT, 60},
+               {L_ADEC, 56}, {L_ASUS, 30}, {L_AREL, 30}, {L_AVEL, 40}, {L_PAN_SPREAD, 60}, {L_SLOP, 10}});
+        return b;
+    }
+    case 12: {                                   /* soft triangles, a bell-like octave, wide and phasing */
+        B b("Rhodey");
+        b.set({{L_O1_SHAPE, SH_TRI}, {L_O2_SHAPE, SH_TRI}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O2_FREQ, 60},
+               {L_OSC_MIX, 34}, {L_CUTOFF, 66}, {L_FENV_AMT, 24}, {L_FDEC, 56}, {L_FSUS, 20}, {L_FVEL, 60}, {L_KEYAMT, 64},
+               {L_ADEC, 84}, {L_ASUS, 60}, {L_AREL, 56}, {L_AVEL, 60}, {L_PAN_SPREAD, 127}, {L_GLIDE, 1}, {L_O1_GLIDE, 20},
+               {L_O2_GLIDE, 20}, {L_GLIDE_MODE, GM_RATE_A}, {L_FX_ON, 1}, {L_FX_TYPE, FX_PHASER_LO}, {L_FX_MIX, 80},
+               {L_FX_P1, 60}, {L_FX_P2, 70}});
+        return b;
+    }
+    case 13: {                                   /* organ-bright pulses up high, with a clocked echo */
+        B b("Things");
+        b.set({{L_O1_SHAPE, SH_PULSE}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 50}, {L_O2_SHMOD, 30}, {L_O2_FREQ, 48},
+               {L_O2_FINE, 3}, {L_OSC_MIX, 50}, {L_CUTOFF, 120}, {L_RESO, 8}, {L_FENV_AMT, 10}, {L_FDEC, 70}, {L_FSUS, 90},
+               {L_KEYAMT, 40}, {L_AATT, 4}, {L_ADEC, 80}, {L_ASUS, 100}, {L_AREL, 44}, {L_PAN_SPREAD, 70}, {L_FX_ON, 1},
+               {L_FX_TYPE, FX_DDL_STEREO}, {L_FX_MIX, 30}, {L_FX_P1, 172}, {L_FX_P2, 40}, {L_FX_CLK, 1}});
+        b.lfo(0, 70, LS_TRI, 0, MD_OSC_FREQ).mod(0, MS_MODWHEEL, MD_LFO1_AMT, 16);
+        return b;
+    }
+    case 14: {                                   /* a fast arpeggio through a slowly sweeping, resonant filter */
+        B b("Arp Sweep");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 30}, {L_O2_FREQ, 48},
+               {L_OSC_MIX, 54}, {L_CUTOFF, 96}, {L_RESO, 52}, {L_FENV_AMT, 30}, {L_FDEC, 34}, {L_FSUS, 0}, {L_KEYAMT, 50},
+               {L_ADEC, 50}, {L_ASUS, 0}, {L_AREL, 30}, {L_PAN_SPREAD, 80}, {L_ARP_ON, 1}, {L_ARP_MODE, AM_UPDOWN},
+               {L_ARP_RANGE, 2}, {L_DIVIDE, DV_32}, {L_FX_ON, 1}, {L_FX_TYPE, FX_DDL_STEREO}, {L_FX_MIX, 30},
+               {L_FX_P1, 172}, {L_FX_P2, 50}, {L_FX_CLK, 1}});
+        b.lfo(1, 28, LS_TRI, 36, MD_CUTOFF);
+        return b;
+    }
+    case 15: {                                   /* a held chord, pulsing on dotted sixteenths */
+        B b("Pulse Chord");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 40}, {L_O2_FINE, 5},
+               {L_OSC_MIX, 60}, {L_CUTOFF, 92}, {L_RESO, 20}, {L_FENV_AMT, 20}, {L_FDEC, 60}, {L_FSUS, 60}, {L_KEYAMT, 50},
+               {L_ADEC, 70}, {L_ASUS, 127}, {L_AREL, 40}, {L_AENV_AMT, 0}, {L_PAN_SPREAD, 90}, {L_SLOP, 16}});
+        b.lfo(0, 67, LS_SQUARE, 127, MD_AENV_AMT, 1);   /* (clocked: a dotted sixteenth; the square opens and shuts it) */
+        b.lfo(1, 20, LS_TRI, 8, MD_CUTOFF);
+        return b;
+    }
+    case 16: {                                   /* a bright held chord, chopped by the gated sequencer */
+        B b("Glitch Gate");
+        b.set({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O2_FINE, 9},
+               {L_NOISE, 12}, {L_SLOP, 30}, {L_CUTOFF, 128}, {L_RESO, 16}, {L_FENV_AMT, 0}, {L_KEYAMT, 50}, {L_ADEC, 70},
+               {L_ASUS, 127}, {L_AREL, 30}, {L_AENV_AMT, 0}, {L_PAN_SPREAD, 110}, {L_SEQ_ON, 1}, {L_SEQ_TYPE, ST_GATED},
+               {L_SEQ_D1, MD_AENV_AMT}, {L_DIVIDE, DV_16}, {L_FX_ON, 1}, {L_FX_TYPE, FX_REVERB}, {L_FX_MIX, 16},
+               {L_FX_P1, 170}, {L_FX_P2, 60}});
+        b.gated(0, 0, {125, 0, 125, 125, 0, 125, 0, 125, 125, 125, 0, 125, 0, 0, 125, 125});
+        return b;
+    }
+    default: return B("Basic Program");
+    }
+}
 } // namespace
 
 /* The programs were voiced when SHAPE MOD's middle was the plain wave; since the Rev2's measured shape modulation
@@ -404,7 +561,7 @@ Program newShape(Program p)
 
 /* The programs' levels evened out (measured: the loudest 100 ms of a chord, aimed at -19 dB; the sequences' and the
  * arp's never cut), in percent of their PROGRAM VOLUME */
-const int LEVEL[NFACTORY] = {126,90,77,127,96,127,181,127,127,127,80,93,68,59,127,116,37,46,127,125,61,127,103,127,127,127,124,60,127,55,127,32};
+const int LEVEL[NFACTORY - NSIG] = {126,90,77,127,96,127,181,127,127,127,80,93,68,59,127,116,37,46,127,125,61,127,103,127,127,127,124,60,127,55,127,32};
 Program level(Program p, int pct)
 {
     for (auto &L : p.layer)
@@ -472,7 +629,12 @@ Program newAmpEnv(Program p)
     return p;
 }
 
+/* the SIGNATURE programs' levels: a chord's (a mono one's single note's) loudest 100 ms aimed at -19 dB, in percent */
+const int SIGLEVEL[NSIG] = {75,61,78,73,58,98,127,127,54,94,115,94,127,127,127,70,107};
+#define SIG(i) level(signature(i), SIGLEVEL[i])
 const Program FACTORY[NFACTORY] = {
+    SIG(0), SIG(1), SIG(2), SIG(3), SIG(4), SIG(5), SIG(6), SIG(7), SIG(8), SIG(9), SIG(10), SIG(11), SIG(12), SIG(13),
+    SIG(14), SIG(15), SIG(16),
     level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(0))))), LEVEL[0]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(1))))), LEVEL[1]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(2))))), LEVEL[2]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(3))))), LEVEL[3]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(4))))), LEVEL[4]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(5))))), LEVEL[5]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(6))))), LEVEL[6]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(7))))), LEVEL[7]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(8))))), LEVEL[8]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(9))))), LEVEL[9]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(10))))), LEVEL[10]),
     level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(11))))), LEVEL[11]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(12))))), LEVEL[12]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(13))))), LEVEL[13]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(14))))), LEVEL[14]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(15))))), LEVEL[15]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(16))))), LEVEL[16]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(17))))), LEVEL[17]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(18))))), LEVEL[18]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(19))))), LEVEL[19]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(20))))), LEVEL[20]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(21))))), LEVEL[21]),
     level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(22))))), LEVEL[22]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(23))))), LEVEL[23]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(24))))), LEVEL[24]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(25))))), LEVEL[25]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(26))))), LEVEL[26]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(27))))), LEVEL[27]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(28))))), LEVEL[28]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(29))))), LEVEL[29]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(30))))), LEVEL[30]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(31))))), LEVEL[31])};

@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] 17 new SIGNATURE programs at the top of the list (F01-F17), voiced against recordings of the Rev2: Warm Poly Pad, First Light, Fat Poly, Poly Moly, Swell Pad, Rev Bass, Medusa Bass, Funk Bass, 808 Boom, Coin Stab, Free Chords, Sitcom Clav, Rhodey, Things, Arp Sweep, Pulse Chord, Glitch Gate. The earlier programs follow from F18.
 - Mod matrix: the display shows the whole slot at once - source, amount, destination. Click a line to pick it, drag the amount up and down (Shift for fine, double-click for 0), a plain click opens the list.
 - Panel: OSC SYNC sits between the two SHAPE buttons instead of squeezed between the knob rows; the LFO wave list no longer touches the FREQUENCY knob.
 

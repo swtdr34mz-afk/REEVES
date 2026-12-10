@@ -6,6 +6,7 @@
 
 namespace rv
 {
-constexpr int NFACTORY = 32;
+constexpr int NSIG = 17;                       /* the SIGNATURE programs, first in the list */
+constexpr int NFACTORY = NSIG + 32;
 extern const Program FACTORY[NFACTORY];
 } // namespace rv
