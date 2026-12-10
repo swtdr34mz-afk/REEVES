@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdio>
 #include <initializer_list>
 #include <utility>
 
@@ -611,7 +612,7 @@ Program newShape(Program p)
 
 /* The programs' levels evened out (measured: the loudest 100 ms of a chord, aimed at -19 dB; the sequences' and the
  * arp's never cut), in percent of their PROGRAM VOLUME */
-const int LEVEL[NFACTORY - NSIGNATURE] = {126,90,77,127,96,127,181,127,127,127,80,93,68,59,127,116,37,46,127,125,61,127,103,127,127,127,124,60,127,55,127,32};
+const int LEVEL[32] = {126,90,77,127,96,127,181,127,127,127,80,93,68,59,127,116,37,46,127,125,61,127,103,127,127,127,124,60,127,55,127,32};
 Program level(Program p, int pct)
 {
     for (auto &L : p.layer)
@@ -682,8 +683,17 @@ Program newAmpEnv(Program p)
 /* the SIGNATURE programs' levels: a chord's (a mono one's single note's) loudest 100 ms aimed at -19 dB, in percent */
 const int SIGLEVEL[NSIGNATURE] = {75,41,23,33,47,127,45,89,65,26};
 #define SIG(i) level(signature(i), SIGLEVEL[i])
-const Program FACTORY[NFACTORY] = {
-    SIG(0), SIG(1), SIG(2), SIG(3), SIG(4), SIG(5), SIG(6), SIG(7), SIG(8), SIG(9),
+Program initPatch()
+{
+    Program p;
+    programInit(p);
+    std::snprintf(p.name, NAME_LEN, "Init Patch");
+    return p;
+}
+/* the three to learn from: MIDNIGHT ENGINE (pad), COLD FUSION BRASS (poly), SUBWAY PRESSURE (bass) */
+const Program FACTORY[NFACTORY] = {initPatch(), SIG(0), SIG(1), SIG(4)};
+const Program LEGACY[NLEGACY] = {
+    SIG(2), SIG(3), SIG(5), SIG(6), SIG(7), SIG(8), SIG(9),
     level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(0))))), LEVEL[0]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(1))))), LEVEL[1]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(2))))), LEVEL[2]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(3))))), LEVEL[3]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(4))))), LEVEL[4]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(5))))), LEVEL[5]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(6))))), LEVEL[6]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(7))))), LEVEL[7]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(8))))), LEVEL[8]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(9))))), LEVEL[9]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(10))))), LEVEL[10]),
     level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(11))))), LEVEL[11]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(12))))), LEVEL[12]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(13))))), LEVEL[13]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(14))))), LEVEL[14]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(15))))), LEVEL[15]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(16))))), LEVEL[16]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(17))))), LEVEL[17]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(18))))), LEVEL[18]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(19))))), LEVEL[19]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(20))))), LEVEL[20]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(21))))), LEVEL[21]),
     level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(22))))), LEVEL[22]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(23))))), LEVEL[23]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(24))))), LEVEL[24]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(25))))), LEVEL[25]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(26))))), LEVEL[26]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(27))))), LEVEL[27]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(28))))), LEVEL[28]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(29))))), LEVEL[29]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(30))))), LEVEL[30]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(31))))), LEVEL[31])};

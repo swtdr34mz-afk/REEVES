@@ -1838,6 +1838,21 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
         if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
         return f;
     });
+    if (welcome::pending("REEVES")) {
+        welcome::Card::Info wi;
+        wi.plugin = "REEVES";
+        wi.title = "REEVES";
+        wi.glow = rvui::col::redLed;
+        for (int i = 1; i < rv::NFACTORY && i <= 3; i++)
+            { juce::String n(rv::FACTORY[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<ReevesEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 /* the "?": right beside the PHONE button, the same place in every plugin */
@@ -1859,6 +1874,8 @@ void ReevesEditor::placeHw()
 
 void ReevesEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     placeHelp();
     placeHw();
     float s = (float)getWidth() / (float)ReevesPanel::W;
