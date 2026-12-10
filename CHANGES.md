@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: SysEx import now maps Rev2 modulation destinations correctly (mod matrix, LFOs, Env 3, controllers were off by one slot)
 
 ## 1.7.9
 - New badge: REEVES in wide, forward-leaning chrome capitals with three amber speed lines, centred in its block; LIGHT and GRAPHICS HQ centred above it.

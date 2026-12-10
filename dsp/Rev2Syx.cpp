@@ -32,6 +32,9 @@ void layerFrom(const uint8_t *b, int16_t *L, SeqData &s)
 {
     auto set = [&](int p, int v) { L[p] = (int16_t)clampTo(p, v); };
     auto bip = [&](int p, int v) { L[p] = (int16_t)clampTo(p, v - 127); };   /* 0..254 around 127 */
+    /* The Rev2's destination list has no "Osc 1 Level" (REEVES index 4); from Osc Mix on,
+       every Rev2 destination sits one index lower than in REEVES. */
+    auto dst = [&](int p, int v) { set(p, v < 4 ? v : v + 1); };
     set(L_O1_FREQ, b[0]);
     set(L_O2_FREQ, b[1]);
     set(L_O1_FINE, b[2] - 50);
@@ -64,7 +67,7 @@ void layerFrom(const uint8_t *b, int16_t *L, SeqData &s)
     set(L_VCA_LEVEL, b[27]);
     set(L_PGM_VOL, b[28]);
     set(L_PAN_SPREAD, b[29]);
-    set(L_E3_DEST, b[30]);
+    dst(L_E3_DEST, b[30]);
     set(L_E3_REPEAT, b[31]);
     bip(L_FENV_AMT, b[32]);
     set(L_AENV_AMT, b[33]);
@@ -82,7 +85,7 @@ void layerFrom(const uint8_t *b, int16_t *L, SeqData &s)
         set(q + LFO_FREQ, b[53 + k]);
         set(q + LFO_SHAPE, b[57 + k]);
         set(q + LFO_AMT, b[61 + k]);
-        set(q + LFO_DEST, b[65 + k]);
+        dst(q + LFO_DEST, b[65 + k]);
         set(q + LFO_CLK, b[69 + k]);
         set(q + LFO_KEY, b[73 + k]);
     }
@@ -90,13 +93,13 @@ void layerFrom(const uint8_t *b, int16_t *L, SeqData &s)
         int q = L_MOD1 + k * MOD_N;
         set(q + MOD_SRC, b[77 + k]);
         bip(q + MOD_AMT, b[85 + k]);
-        set(q + MOD_DST, b[93 + k]);
+        dst(q + MOD_DST, b[93 + k]);
     }
     const int ctl[5][2] = {{L_MW_AMT, L_MW_DST}, {L_AT_AMT, L_AT_DST}, {L_BR_AMT, L_BR_DST}, {L_VEL_AMT, L_VEL_DST},
                            {L_FT_AMT, L_FT_DST}};
     for (int k = 0; k < 5; k++) {
         bip(ctl[k][0], b[101 + 2 * k]);
-        set(ctl[k][1], b[102 + 2 * k]);
+        dst(ctl[k][1], b[102 + 2 * k]);
     }
     set(L_SEQ_D1, b[111]);
     set(L_SEQ_D2, b[112]);
