@@ -7,7 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] SIGNATURE: 10 new programs at the top of the list, made to start a track and to answer velocity, the mod wheel and pressure: MIDNIGHT ENGINE, COLD FUSION BRASS, GLASSHOUSE, TAPE MEMORY, SUBWAY PRESSURE, SYNC RUNNER, HALO STRINGS, NEON STEPS, AURORA DRIFT, VELVET HAMMER. A new instance opens with MIDNIGHT ENGINE; the earlier programs follow from F11.
+- [minor] SIGNATURE: 10 new programs at the top of the list, made to start a track and to answer velocity, the mod wheel and pressure: MIDNIGHT ENGINE, COLD FUSION BRASS, IRON CATHEDRAL, BLACK BLOOM, SUBWAY PRESSURE, SYNC RUNNER, HALO STRINGS, NEON STEPS, AURORA DRIFT, TECTONIC. A new instance opens with MIDNIGHT ENGINE; the earlier programs follow from F11.
 - Reverb: a new hall - dense, wide and smooth, no more springy, metallic ring. TIME and COLOUR work as before.
 - Mod matrix: the display shows the whole slot at once - source, amount, destination. Click a line to pick it, drag the amount up and down (Shift for fine, double-click for 0), a plain click opens the list.
 - Panel: OSC SYNC sits between the two SHAPE buttons instead of squeezed between the knob rows; the LFO wave list no longer touches the FREQUENCY knob.

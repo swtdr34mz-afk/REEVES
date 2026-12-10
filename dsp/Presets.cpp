@@ -432,39 +432,45 @@ Program signature(int i)
         return b;
     }
     case 2: {
-        /* GLASSHOUSE: an expensive pluck. A: two saws a few cents apart through the 4-pole, a tight velocity-hungry
-           snap that leaves a little body behind, slight drive; B: a soft, sine-like glint two octaves up (audio mod,
-           barely there) on a dotted ping-pong into the room. The wheel lengthens the snap. */
-        B b("GLASSHOUSE");
+        /* IRON CATHEDRAL: cinematic weight. A: two saws and the sub-octave through the 4-pole, a filter that swells open
+           over a second and settles, pushed into the distortion; B: two pulses an octave down, their widths slowly
+           drifting apart, buried in a long, dark hall. Played soft it broods, played hard the filter tears open; the
+           wheel opens everything, pressure adds a slow growl to the cutoff. */
+        B b("IRON CATHEDRAL");
         b.mode(LM_STACK);
-        b.a({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O1_FINE, -5},
-             {L_O2_FINE, 6}, {L_SLOP, 30}, {L_POLE4, 1}, {L_CUTOFF, 44}, {L_RESO, 22}, {L_FENV_AMT, 60}, {L_FDEC, 52},
-             {L_FSUS, 12}, {L_FREL, 52}, {L_FVEL, 80}, {L_KEYAMT, 64}, {L_ADEC, 80}, {L_ASUS, 30}, {L_AREL, 66},
-             {L_AVEL, 50}, {L_PAN_SPREAD, 100}, {L_PGM_VOL, 100}, {L_FX_ON, 1}, {L_FX_TYPE, FX_DISTORTION},
-             {L_FX_MIX, 34}, {L_FX_P1, 40}, {L_FX_P2, 64}, {L_MW_AMT, 40}, {L_MW_DST, MD_FENV_DEC}});
-        b.b({{L_O1_SHAPE, SH_TRI}, {L_O2_SHAPE, SH_TRI}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O1_FREQ, 60},
-             {L_O2_FREQ, 60}, {L_O2_FINE, 4}, {L_OSC_MIX, 64}, {L_AUDIOMOD, 18}, {L_CUTOFF, 70}, {L_RESO, 0},
-             {L_KEYAMT, 80}, {L_FENV_AMT, 20}, {L_FDEC, 70}, {L_FSUS, 0}, {L_ADEC, 88}, {L_ASUS, 0}, {L_AREL, 80},
-             {L_AVEL, 70}, {L_PAN_SPREAD, 127}, {L_PGM_VOL, 36}, {L_FX_ON, 1}, {L_FX_TYPE, FX_DDL_STEREO},
-             {L_FX_MIX, 50}, {L_FX_P1, 145}, {L_FX_P2, 62}, {L_FX_CLK, 1}});
+        b.a({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O1_FINE, -9},
+             {L_O2_FINE, 9}, {L_SUB, 90}, {L_SLOP, 44}, {L_POLE4, 1}, {L_CUTOFF, 36}, {L_RESO, 34}, {L_FENV_AMT, 62},
+             {L_FATT, 62}, {L_FDEC, 90}, {L_FSUS, 36}, {L_FREL, 86}, {L_FVEL, 90}, {L_KEYAMT, 50}, {L_AATT, 20},
+             {L_ADEC, 94}, {L_ASUS, 120}, {L_AREL, 88}, {L_AVEL, 40}, {L_PAN_SPREAD, 90}, {L_PGM_VOL, 100},
+             {L_FX_ON, 1}, {L_FX_TYPE, FX_DISTORTION}, {L_FX_MIX, 56}, {L_FX_P1, 80}, {L_FX_P2, 46},
+             {L_MW_AMT, 50}, {L_MW_DST, MD_CUTOFF}, {L_AT_AMT, 40}, {L_AT_DST, MD_LFO1_AMT}});
+        b.lfo(0, 44, LS_TRI, 0, MD_CUTOFF, 0, 0, 0).lfo(1, 12, LS_TRI, 10, MD_CUTOFF, 0, 0, 0);
+        b.b({{L_O1_SHAPE, SH_PULSE}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 30}, {L_O2_SHMOD, 40}, {L_O1_FREQ, 24},
+             {L_O2_FREQ, 24}, {L_O2_FINE, 6}, {L_SLOP, 40}, {L_CUTOFF, 50}, {L_RESO, 14}, {L_FENV_AMT, 30}, {L_FATT, 80},
+             {L_FDEC, 96}, {L_FSUS, 60}, {L_FREL, 96}, {L_FVEL, 50}, {L_KEYAMT, 50}, {L_AATT, 50}, {L_ADEC, 96},
+             {L_ASUS, 127}, {L_AREL, 100}, {L_PAN_SPREAD, 127}, {L_PGM_VOL, 70}, {L_FX_ON, 1}, {L_FX_TYPE, FX_REVERB},
+             {L_FX_MIX, 60}, {L_FX_P1, 200}, {L_FX_P2, 30}});
+        b.lfo(0, 16, LS_TRI, 22, MD_OSC1_SHAPE, 0, 0, 1).lfo(1, 21, LS_TRI, 22, MD_OSC2_SHAPE, 0, 0, 1);
         return b;
     }
     case 3: {
-        /* TAPE MEMORY: warm analog keys. A: saw and a slowly breathing pulse, the filter following how hard you play,
-           a natural decay that keeps singing, a BBD chorus; B: a round triangle an octave down for body, in a hall. Stays
-           in tune; the wheel adds a tape-like flutter when you want it. */
-        B b("TAPE MEMORY");
+        /* BLACK BLOOM: every note in two acts. A: the strike - saws and the sub through the 4-pole, a hard snap with
+           drive, gone in half a second; B: the bloom - a detuned pulse pad that swells in behind it, its filter rising
+           slowly, into a wide hall and a dotted echo. Short notes are punchy, held ones open into a pad; velocity sets
+           the strike, the wheel the bloom's brightness. */
+        B b("BLACK BLOOM");
         b.mode(LM_STACK);
-        b.a({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 36}, {L_O2_FINE, 5},
-             {L_OSC_MIX, 58}, {L_SLOP, 28}, {L_CUTOFF, 50}, {L_RESO, 12}, {L_FENV_AMT, 48}, {L_FDEC, 74}, {L_FSUS, 34},
-             {L_FREL, 64}, {L_FVEL, 90}, {L_KEYAMT, 64}, {L_ADEC, 92}, {L_ASUS, 50}, {L_AREL, 66}, {L_AVEL, 60},
-             {L_PAN_SPREAD, 90}, {L_PGM_VOL, 100}, {L_FX_ON, 1}, {L_FX_TYPE, FX_BBD}, {L_FX_MIX, 30}, {L_FX_P1, 30},
-             {L_FX_P2, 30}, {L_MW_AMT, 24}, {L_MW_DST, MD_LFO1_AMT}});
-        b.lfo(0, 54, LS_TRI, 0, MD_OSC_FREQ, 0, 0, 0).lfo(1, 26, LS_TRI, 14, MD_OSC2_SHAPE, 0, 0, 0);
-        b.b({{L_O1_SHAPE, SH_TRI}, {L_O2_SHAPE, SH_OFF}, {L_O1_SHMOD, 0}, {L_O1_FREQ, 24}, {L_OSC_MIX, 0}, {L_SLOP, 20},
-             {L_CUTOFF, 52}, {L_RESO, 0}, {L_FENV_AMT, 16}, {L_FDEC, 74}, {L_FSUS, 40}, {L_FVEL, 50}, {L_KEYAMT, 64},
-             {L_ADEC, 92}, {L_ASUS, 50}, {L_AREL, 66}, {L_AVEL, 60}, {L_PAN_SPREAD, 50}, {L_PGM_VOL, 52}, {L_FX_ON, 1},
-             {L_FX_TYPE, FX_REVERB}, {L_FX_MIX, 40}, {L_FX_P1, 110}, {L_FX_P2, 50}});
+        b.a({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O2_FREQ, 24},
+             {L_O2_FINE, 4}, {L_SUB, 70}, {L_SLOP, 30}, {L_POLE4, 1}, {L_CUTOFF, 40}, {L_RESO, 40}, {L_FENV_AMT, 76},
+             {L_FDEC, 46}, {L_FSUS, 0}, {L_FREL, 44}, {L_FVEL, 100}, {L_KEYAMT, 64}, {L_ADEC, 62}, {L_ASUS, 0},
+             {L_AREL, 50}, {L_AVEL, 60}, {L_PAN_SPREAD, 60}, {L_PGM_VOL, 100}, {L_FX_ON, 1}, {L_FX_TYPE, FX_DISTORTION},
+             {L_FX_MIX, 60}, {L_FX_P1, 90}, {L_FX_P2, 56}});
+        b.b({{L_O1_SHAPE, SH_PULSE}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 36}, {L_O2_SHMOD, 0}, {L_O1_FINE, -8},
+             {L_O2_FINE, 8}, {L_SLOP, 40}, {L_CUTOFF, 44}, {L_RESO, 20}, {L_FENV_AMT, 44}, {L_FATT, 86}, {L_FDEC, 98},
+             {L_FSUS, 80}, {L_FREL, 96}, {L_KEYAMT, 60}, {L_AATT, 70}, {L_ADEC, 96}, {L_ASUS, 127}, {L_AREL, 96},
+             {L_PAN_SPREAD, 127}, {L_PGM_VOL, 80}, {L_FX_ON, 1}, {L_FX_TYPE, FX_REVERB}, {L_FX_MIX, 62}, {L_FX_P1, 170},
+             {L_FX_P2, 44}, {L_MW_AMT, 50}, {L_MW_DST, MD_CUTOFF}});
+        b.lfo(0, 18, LS_TRI, 20, MD_OSC1_SHAPE, 0, 0, 1).lfo(1, 10, LS_TRI, 12, MD_CUTOFF, 0, 0, 1);
         return b;
     }
     case 4: {
@@ -559,23 +565,25 @@ Program signature(int i)
         return b;
     }
     case 9: {
-        /* VELVET HAMMER: a suitcase electric piano. A: a triangle body and a bright tine two octaves up that dies in a
-           blink (envelope 3 on the mix), the filter opened by velocity, a long natural decay, the stereo tremolo of the
-           amp (an LFO on the pan) - the wheel deepens it; B: the same struck harder: an overdriven bark that only comes
-           in when you dig in. */
-        B b("VELVET HAMMER");
+        /* TECTONIC: weight you feel. A: two saws far apart in tune, beating slowly against each other, the sub-octave
+           at full, a low 2-pole and warm drive - the floor; B: a saw an octave up through a resonant filter that a clocked
+           LFO sweeps every two beats, driven harder. Mono with glide; velocity hits the B filter, the wheel speeds the
+           sweep, pressure opens the floor. */
+        B b("TECTONIC");
         b.mode(LM_STACK);
-        b.a({{L_O1_SHAPE, SH_TRI}, {L_O2_SHAPE, SH_TRI}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O2_FREQ, 60},
-             {L_O2_FINE, 3}, {L_OSC_MIX, 10}, {L_SLOP, 14}, {L_CUTOFF, 56}, {L_RESO, 0}, {L_FENV_AMT, 34}, {L_FDEC, 64},
-             {L_FSUS, 20}, {L_FREL, 50}, {L_FVEL, 100}, {L_KEYAMT, 70}, {L_ADEC, 96}, {L_ASUS, 0}, {L_AREL, 62},
-             {L_AVEL, 70}, {L_E3_DEST, MD_OSC_MIX}, {L_E3_AMT, 90}, {L_E3DEC, 24}, {L_E3_VEL, 80}, {L_PAN_SPREAD, 70},
-             {L_PGM_VOL, 100}, {L_FX_ON, 1}, {L_FX_TYPE, FX_REVERB}, {L_FX_MIX, 26}, {L_FX_P1, 70}, {L_FX_P2, 60},
-             {L_MW_AMT, 60}, {L_MW_DST, MD_LFO1_AMT}});
-        b.lfo(0, 64, LS_TRI, 40, MD_PAN, 0, 0, 0);
-        b.b({{L_O1_SHAPE, SH_TRI}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O2_FREQ, 48},
-             {L_OSC_MIX, 30}, {L_CUTOFF, 40}, {L_RESO, 0}, {L_FENV_AMT, 50}, {L_FDEC, 50}, {L_FSUS, 0}, {L_FVEL, 120},
-             {L_KEYAMT, 70}, {L_ADEC, 80}, {L_ASUS, 0}, {L_AREL, 50}, {L_AVEL, 127}, {L_PAN_SPREAD, 40}, {L_PGM_VOL, 46},
-             {L_FX_ON, 1}, {L_FX_TYPE, FX_DISTORTION}, {L_FX_MIX, 64}, {L_FX_P1, 90}, {L_FX_P2, 50}});
+        b.set({{L_UNISON, 1}, {L_UNI_MODE, 2}, {L_UNI_DETUNE, 4}, {L_KEY_MODE, KM_LAST}, {L_GLIDE, 1}, {L_O1_GLIDE, 26},
+               {L_O2_GLIDE, 26}, {L_GLIDE_MODE, GM_RATE_A}, {L_PB_RANGE, 12}});
+        b.a({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_SAW}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 0}, {L_O1_FREQ, 24},
+             {L_O2_FREQ, 24}, {L_O1_FINE, -16}, {L_O2_FINE, 16}, {L_SUB, 127}, {L_SLOP, 30}, {L_POLE4, 0},
+             {L_CUTOFF, 44}, {L_RESO, 16}, {L_FENV_AMT, 30}, {L_FDEC, 60}, {L_FSUS, 40}, {L_FVEL, 40}, {L_KEYAMT, 50},
+             {L_ADEC, 80}, {L_ASUS, 120}, {L_AREL, 36}, {L_PGM_VOL, 100}, {L_FX_ON, 1}, {L_FX_TYPE, FX_DISTORTION},
+             {L_FX_MIX, 60}, {L_FX_P1, 70}, {L_FX_P2, 40}, {L_AT_AMT, 40}, {L_AT_DST, MD_CUTOFF}});
+        b.b({{L_O1_SHAPE, SH_SAW}, {L_O2_SHAPE, SH_PULSE}, {L_O1_SHMOD, 0}, {L_O2_SHMOD, 30}, {L_O1_FREQ, 36},
+             {L_O2_FREQ, 36}, {L_O2_FINE, 7}, {L_POLE4, 1}, {L_CUTOFF, 46}, {L_RESO, 70}, {L_FENV_AMT, 40}, {L_FDEC, 50},
+             {L_FSUS, 20}, {L_FVEL, 90}, {L_KEYAMT, 60}, {L_ADEC, 80}, {L_ASUS, 110}, {L_AREL, 36}, {L_PGM_VOL, 56},
+             {L_FX_ON, 1}, {L_FX_TYPE, FX_DISTORTION}, {L_FX_MIX, 80}, {L_FX_P1, 120}, {L_FX_P2, 56},
+             {L_MW_AMT, 60}, {L_MW_DST, MD_LFO1_FREQ}});
+        b.lfo(0, 19, LS_TRI, 36, MD_CUTOFF, 1, 1, 1);   /* (clocked: every two beats) */
         return b;
     }
     default: return B("Basic Program");
@@ -672,7 +680,7 @@ Program newAmpEnv(Program p)
 }
 
 /* the SIGNATURE programs' levels: a chord's (a mono one's single note's) loudest 100 ms aimed at -19 dB, in percent */
-const int SIGLEVEL[NSIGNATURE] = {75,41,65,105,47,127,45,89,65,66};
+const int SIGLEVEL[NSIGNATURE] = {75,41,23,33,47,127,45,89,65,26};
 #define SIG(i) level(signature(i), SIGLEVEL[i])
 const Program FACTORY[NFACTORY] = {
     SIG(0), SIG(1), SIG(2), SIG(3), SIG(4), SIG(5), SIG(6), SIG(7), SIG(8), SIG(9),
