@@ -6,7 +6,7 @@
 
 namespace rv
 {
-constexpr int NSIGNATURE = 17;                       /* the SIGNATURE programs, first in the list */
+constexpr int NSIGNATURE = 10;                       /* the SIGNATURE programs, first in the list */
 constexpr int NFACTORY = NSIGNATURE + 32;
 extern const Program FACTORY[NFACTORY];
 } // namespace rv
