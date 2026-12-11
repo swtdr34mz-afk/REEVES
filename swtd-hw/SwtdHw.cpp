@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include "../src/SwtdFolder.h"
 
 namespace swtd::hw
 {
@@ -387,8 +388,7 @@ namespace swtd::hw
         channel = juce::jlimit (1, 16, s.getIntValue ("channel", 1));
         base = s.getIntValue ("programBase", 0);
         baseSure = s.getBoolValue ("programBaseSure", false);
-        auto docs = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
-        lib = std::make_unique<Library> (docs.getChildFile (product).getChildFile ("Hardware Library"));
+        lib = std::make_unique<Library> (swtd::folder::of(product).getChildFile ("Hardware Library"));
     }
 
     Session::~Session()
@@ -430,7 +430,7 @@ namespace swtd::hw
         {
             if (! baseSure) base = prof->programBase;
             /* Documents/<product>/Hardware Library (until FAKE5 1.6 named after the synth: its sounds come along once) */
-            auto dir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile (product);
+            auto dir = swtd::folder::of(product);
             auto now = dir.getChildFile ("Hardware Library"), old = dir.getChildFile (prof->name + " Library");
             if (! now.isDirectory() && old.isDirectory())
                 old.copyDirectoryTo (now);
