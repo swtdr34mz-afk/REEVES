@@ -8,6 +8,7 @@
 #include "Rev2Syx.h"
 #include "PluginEditor.h"
 #include "BinaryData.h"
+#include "SwtdFolder.h"
 
 using namespace rv;
 
@@ -264,7 +265,7 @@ void ReevesProcessor::setCompare(bool on)
 
 juce::File ReevesProcessor::programFolder()
 {
-    return pdlg::docsOrAppData().getChildFile("REEVES").getChildFile("Programs");
+    return swtd::folder::of("REEVES").getChildFile("Programs");
 }
 
 void ReevesProcessor::programToXml(const Program &p, juce::XmlElement &x)
@@ -310,8 +311,7 @@ bool ReevesProcessor::programFromXml(const juce::XmlElement &x, Program &p)
  * never touched. */
 void ReevesProcessor::keepLegacyBank()
 {
-    auto base = pdlg::docsOrAppData();
-    bool usedBefore = winsize::file("REEVES").existsAsFile() || base.getChildFile("REEVES").isDirectory();
+    bool usedBefore = winsize::file("REEVES").existsAsFile() || swtd::folder::of("REEVES").isDirectory();
     if (!welcome::firstRun("REEVES", usedBefore))
         return;
     auto folder = programFolder().getChildFile("Legacy");
