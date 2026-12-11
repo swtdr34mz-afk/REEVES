@@ -12,6 +12,7 @@
  * the gated sequencer's steps are drawn with the mouse. */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 #include "SectionZoom.h"
