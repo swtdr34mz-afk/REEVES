@@ -1824,6 +1824,7 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     s = juce::jlimit(0.45, fit, s);
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
+    help.withManual(kManual, juce::String::fromUTF8("REEVES"));
     addAndMakeVisible(help);
     help.withZoom();
     help.onChange = [this] { zoom.setSections(swtd::HelpSettings::zoom() ? ReevesPanel::zoomSections() : std::vector<szoom::Section>()); };
