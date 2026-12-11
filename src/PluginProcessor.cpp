@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (REEVES) */
 #include "PluginProcessor.h"
+#include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "SwtdWelcome.h"
 #include "WindowSize.h"
@@ -331,10 +332,7 @@ void ReevesProcessor::loadUserPrograms()
     userPrograms.clear();
     userGroup.clear();
     auto folder = programFolder();
-    auto load = [&](const juce::File &dir, const juce::String &group) {
-        auto files = dir.findChildFiles(juce::File::findFiles, false, "*.reeves");
-        files.sort();
-        for (auto &f : files)
+    auto load = [&](const juce::File &f, const juce::String &group) {
             if (auto xml = juce::XmlDocument::parse(f))
                 if (xml->hasTagName("REEVESPROGRAM")) {
                     Program p;
@@ -344,11 +342,9 @@ void ReevesProcessor::loadUserPrograms()
                     }
                 }
     };
-    load(folder, {});                    /* the user's own first, then each imported bank */
-    auto dirs = folder.findChildFiles(juce::File::findDirectories, false);
-    dirs.sort();
-    for (auto &d : dirs)
-        load(d, d.getFileName());
+    /* the user's own first, then every subfolder (imported banks, the player's categories, any depth), Legacy last */
+    for (auto &e : swtd::presets::scan(folder, "*.reeves"))
+        load(e.file, e.category);
 }
 
 int ReevesProcessor::importRev2(const juce::File &syx)
