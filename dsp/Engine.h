@@ -34,6 +34,7 @@ enum { SM_G1, SM_G2, SM_GS, SM_GN, SM_CUT, SM_ENV, SM_RES, SM_AM, SM_AMT, SM_BAS
 class Engine
 {
 public:
+    long voiceStarts(int i) const { return V[i].starts; }   /* (for the tests) */
     Engine();
     void prepare(double sampleRate);
     /* the sound: the whole program (both layers), any time (a block's start) */
@@ -101,6 +102,7 @@ private:
     enum { ES_IDLE, ES_DELAY, ES_ATT, ES_DEC, ES_REL };
 
     struct Voice {
+        long starts = 0;                         /* (how often it was struck: for the tests) */
         int layer = -1, note = -1, key = -1;     /* key: the id of what plays it (a key, the arp's, the seq's) */
         bool gate = false, sus = false, stepGate = true;
         float vel = 0.0f, uniDet = 0.0f;
@@ -200,7 +202,8 @@ private:
     void stopNote(int l, int key);
     void startVoice(Voice &v, int l, int key, int note, float vel, float det, bool retrig);
     int findVoice(int l);
-    void unisonUpdate(int l, bool newKey);
+    void unisonUpdate(int l, bool newKey, bool keyUp = false);
+    int uniNote[2] = {-1, -1};                   /* (the note each layer's unison stack plays) */
     void releaseVoice(Voice &v);
     void voiceKill(Voice &v);
     void chunk();

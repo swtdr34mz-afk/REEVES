@@ -59,6 +59,34 @@ static void chord(Engine &e, bool on)
 
 int main()
 {
+    /* UNISON, played fast and overlapping: one strike per key pressed, none when a key is let go
+       (it used to strike again on each key let go: fast lines got extra notes trailing behind) */
+    {
+        static Engine u;
+        u.prepare(48000.0);
+        u.panic();
+        Program pu = FACTORY[0];
+        pu.layer[0][L_UNISON] = 1;
+        pu.layer[0][L_KEY_MODE] = KM_LAST_R;
+        u.setProgram(pu);
+        u.setVoices(16);
+        const long s0 = u.voiceStarts(0);
+        static float bl[48], br[48];
+        auto run_ = [&](int frames) { for (int f = 0; f < frames; f += 48) u.render(bl, br, 48); };
+        const int line[6] = {48, 50, 52, 53, 55, 57};
+        for (int i = 0; i < 6; i++) {
+            u.noteOn(line[i], 0.8f);
+            run_(2400);
+            if (i > 0)
+                u.noteOff(line[i - 1]);          /* (legato: the last key let go after the next one) */
+            run_(2400);
+        }
+        u.noteOff(line[5]);
+        run_(24000);
+        const long strikes = u.voiceStarts(0) - s0;
+        CHECK(strikes <= 6, "unison played fast: %ld strikes for 6 keys", strikes);
+    }
+
     /* the factory: INIT PATCH + three SIGNATURE sounds; the old programs kept as LEGACY */
     CHECK(NFACTORY == 4 && std::strcmp(FACTORY[0].name, "Init Patch") == 0, "factory: %d, first %s", NFACTORY, FACTORY[0].name);
     CHECK(NLEGACY > 16, "legacy: %d", NLEGACY);
