@@ -7,23 +7,12 @@
  * - a failed save says so. */
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <mutex>
+#include "SwtdFolder.h"
 
 namespace pdlg
 {
 /* Documents if the plugin may write there, else the user's AppData (checked once) */
-inline juce::File docsOrAppData()
-{
-    static juce::File chosen;
-    static std::once_flag once;
-    std::call_once(once, [] {
-        auto docs = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
-        auto probe = docs.getChildFile("swtdr34mz-write-test.tmp");
-        bool ok = docs.isDirectory() && probe.replaceWithText("ok") && probe.existsAsFile();
-        probe.deleteFile();
-        chosen = ok ? docs : juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory);
-    });
-    return chosen;
-}
+inline juce::File docsOrAppData() { return swtd::folder::base(); }
 
 /* the plugin's window: the editor that holds c (or c itself) */
 inline juce::Component *host(juce::Component &c)

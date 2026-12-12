@@ -24,4 +24,10 @@ std::vector<Rev2Import> rev2ReadSyx(const uint8_t *data, size_t size);
 
 /* one program from its 2046 unpacked bytes */
 void rev2ToProgram(const uint8_t *raw, Program &p);
+
+/* the hardware link (swtd-hw/): a Rev2 program's unpacked bytes and REEVES' program, both ways. To the bytes over
+ * base (a dump that came from the Rev2): what REEVES does not know of the sound, and every byte whose change REEVES
+ * would not hear, stays as it was there; without a base those bytes are 0. */
+bool rev2FromRaw(const std::vector<uint8_t> &raw, Program &out);
+std::vector<uint8_t> rev2ToRaw(const Program &p, const std::vector<uint8_t> *base = nullptr);
 } // namespace rv

@@ -1,9 +1,14 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (REEVES) */
 #include "PluginProcessor.h"
+#include "SwtdPresets.h"
 #include "PanelDialog.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 #include "Rev2Syx.h"
 #include "PluginEditor.h"
+#include "BinaryData.h"
+#include "SwtdFolder.h"
 
 using namespace rv;
 
@@ -71,10 +76,33 @@ ReevesProcessor::ReevesProcessor()
             lparam[l][p] = apvts.getParameter(layerId(l, p));
     for (int p = 0; p < NPROGRAM; p++)
         pparam[p] = apvts.getParameter(PROGRAM[p].id);
+    keepLegacyBank();
     loadUserPrograms();
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
     setupRemote();
+    setupHardware();
+}
+
+/* the hardware link: the Rev2's description (swtd-hw/synths/, shared with 0MN1), its bytes to REEVES' sound and back
+ * (dsp/Rev2Syx); every NRPN FOLLOW sends has its byte in a dump, so there are no extras */
+void ReevesProcessor::setupHardware()
+{
+    juce::String err;
+    hw.setProfile(swtd::hw::Profile::fromJson(
+        juce::String::fromUTF8(BinaryData::sequentialprophetrev2_json, BinaryData::sequentialprophetrev2_jsonSize), err));
+    jassert(hw.profile() != nullptr);
+    hw.hooks.load = [this](const swtd::hw::Dump &d) {
+        rv::Program p;
+        if (rv::rev2FromRaw(d.raw, p)) {
+            applyProgram(p, true);
+            updateHostDisplay(ChangeDetails().withProgramChanged(true));
+        }
+    };
+    hw.hooks.current = [this](const swtd::hw::Dump *base, std::vector<uint8_t> &raw) {
+        raw = rv::rev2ToRaw(currentProgram(), base ? &base->raw : nullptr);
+        return true;
+    };
 }
 
 /* the phone remote: layer A's filter, envelopes and character, arp / seq / unison / glide, HOLD, PANIC and the
@@ -90,10 +118,9 @@ void ReevesProcessor::setupRemote()
                              {"aatt", "A Attack"}, {"adec", "A Decay"}, {"asus", "A Sustain"}, {"arel", "A Release"}})
         remote.addParam(a(id), label, "ENVELOPES");
     for (auto [id, label] : {std::pair{"o1_shmod", "Shape Mod 1"}, {"o2_shmod", "Shape Mod 2"}, {"sub", "Sub Octave"}, {"noise", "Noise"},
-                             {"slop", "Slop"}, {"fx_mix", "FX Mix"}, {"pan_spread", "Pan Spread"}, {"pgm_vol", "Volume"}})
+                             {"slop", "Slop"}, {"vcm", "VCM"}, {"fx_mix", "FX Mix"}, {"pan_spread", "Pan Spread"}, {"pgm_vol", "Volume"}})
         remote.addParam(a(id), label, "CHARACTER");
     remote.addParam(a("arp_on"), "Arp", "PERFORM", K::toggle);
-    remote.addParam(a("seq_on"), "Seq", "PERFORM", K::toggle);
     remote.addParam(a("unison"), "Unison", "PERFORM", K::toggle);
     remote.addParam(a("uni_detune"), "Detune", "PERFORM");
     remote.addParam(a("glide"), "Glide", "PERFORM");
@@ -238,7 +265,7 @@ void ReevesProcessor::setCompare(bool on)
 
 juce::File ReevesProcessor::programFolder()
 {
-    return pdlg::docsOrAppData().getChildFile("REEVES").getChildFile("Programs");
+    return swtd::folder::of("REEVES").getChildFile("Programs");
 }
 
 void ReevesProcessor::programToXml(const Program &p, juce::XmlElement &x)
@@ -279,15 +306,33 @@ bool ReevesProcessor::programFromXml(const juce::XmlElement &x, Program &p)
     return true;
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had REEVES before keeps the rest,
+ * written once as their own programs into Programs/Legacy (new players start without it). Their own programs are
+ * never touched. */
+void ReevesProcessor::keepLegacyBank()
+{
+    bool usedBefore = winsize::file("REEVES").existsAsFile() || swtd::folder::of("REEVES").isDirectory();
+    if (!welcome::firstRun("REEVES", usedBefore))
+        return;
+    auto folder = programFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    for (int i = 0; i < NLEGACY; i++) {
+        juce::XmlElement x("REEVESPROGRAM");
+        programToXml(LEGACY[i], x);
+        auto f = folder.getChildFile(juce::String(i + 1).paddedLeft('0', 3) + " "
+                                     + juce::File::createLegalFileName(juce::String(LEGACY[i].name)) + ".reeves");
+        if (!f.existsAsFile())
+            x.writeTo(f);
+    }
+}
+
 void ReevesProcessor::loadUserPrograms()
 {
     userPrograms.clear();
     userGroup.clear();
     auto folder = programFolder();
-    auto load = [&](const juce::File &dir, const juce::String &group) {
-        auto files = dir.findChildFiles(juce::File::findFiles, false, "*.reeves");
-        files.sort();
-        for (auto &f : files)
+    auto load = [&](const juce::File &f, const juce::String &group) {
             if (auto xml = juce::XmlDocument::parse(f))
                 if (xml->hasTagName("REEVESPROGRAM")) {
                     Program p;
@@ -297,11 +342,9 @@ void ReevesProcessor::loadUserPrograms()
                     }
                 }
     };
-    load(folder, {});                    /* the user's own first, then each imported bank */
-    auto dirs = folder.findChildFiles(juce::File::findDirectories, false);
-    dirs.sort();
-    for (auto &d : dirs)
-        load(d, d.getFileName());
+    /* the user's own first, then every subfolder (imported banks, the player's categories, any depth), Legacy last */
+    for (auto &e : swtd::presets::scan(folder, "*.reeves"))
+        load(e.file, e.category);
 }
 
 int ReevesProcessor::importRev2(const juce::File &syx)
@@ -379,14 +422,19 @@ void ReevesProcessor::prepareToPlay(double sampleRate, int)
 
 void ReevesProcessor::handleMidi(const juce::MidiMessage &m)
 {
-    if (m.isNoteOn())
+    const int ch = m.getChannel();
+    engine.setMpe(mpeOn.load());
+    if (m.isNoteOn()) {
+        engine.noteChannel(ch);
         lowSplit.noteDown(engine, m.getNoteNumber(), m.getFloatVelocity(), transpose);
+        engine.noteChannel(0);
+    }
     else if (m.isNoteOff())
         lowSplit.noteUp(engine, m.getNoteNumber());
     else if (m.isPitchWheel())
-        engine.bend((float)(m.getPitchWheelValue() - 8192) / 8192.0f);
+        engine.mpeBend(ch, (float)(m.getPitchWheelValue() - 8192) / 8192.0f);
     else if (m.isChannelPressure())
-        engine.pressure((float)m.getChannelPressureValue() / 127.0f);
+        engine.mpePressure(ch, (float)m.getChannelPressureValue() / 127.0f);
     else if (m.isAftertouch())
         engine.pressure((float)m.getAfterTouchValue() / 127.0f);
     else if (m.isSustainPedalOn() || m.isSustainPedalOff())
@@ -394,6 +442,7 @@ void ReevesProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber();
         float v = (float)m.getControllerValue() / 127.0f;
+        if (cc == 74 && mpeOn.load() && ch >= 2) { engine.mpeSlide(ch, v); return; }   /* (MPE slide: that note's) */
         switch (cc) {
         case 1: engine.modWheel(v); break;
         case 2: engine.breath(v); break;
@@ -572,6 +621,7 @@ void ReevesProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("program", program, nullptr);
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
+    state.setProperty("mpe", mpeOn.load(), nullptr);
     state.setProperty("editLayer", editLayer.load(), nullptr);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     auto *pg = xml->createNewChildElement("REEVESPROGRAM");
@@ -594,6 +644,7 @@ void ReevesProcessor::setStateInformation(const void *data, int sizeInBytes)
     program = (int)state.getProperty("program", 0);
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
+    mpeOn = (bool)state.getProperty("mpe", false);
     editLayer = (int)state.getProperty("editLayer", 0);
     apvts.replaceState(state);
     if (hasProg) {

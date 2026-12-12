@@ -22,6 +22,7 @@
 #include "Dsp.h"
 #include "Fx.h"
 #include "Params.h"
+#include "swtd_vcm.h"
 #include <atomic>
 
 namespace rv
@@ -45,6 +46,13 @@ public:
     int voiceCount() const { return nVoices; }
 
     void noteOn(int note, float vel);            /* vel 0..1 */
+    /* MPE: with it on, channels 2..16 are the notes' own - a note's bend (48 semitones), pressure and slide (CC 74:
+       its cutoff) come on its channel; channel 1 stays for everything. noteChannel: the next note-on's channel */
+    void setMpe(bool on) { mpe = on; }
+    void noteChannel(int ch) { noteCh = ch >= 0 && ch <= 16 ? ch : 0; }
+    void mpeBend(int ch, float v);
+    void mpePressure(int ch, float v);
+    void mpeSlide(int ch, float v);
     void noteOff(int note);
     void sustain(bool on);
     void bend(float v);                          /* -1..1 */
@@ -54,6 +62,7 @@ public:
     void foot(float v);
     void expression(float v);
     void allOff();
+    int keyDown(int note) const { return note >= 0 && note < 128 ? keyCount[note] : 0; }
     void panic();
     /* the host's transport: playing, its position (quarters), its tempo; sync: follow it (else the layers' BPM) */
     void host(bool playing, double ppq, double bpm, bool sync);
@@ -95,6 +104,7 @@ private:
         int layer = -1, note = -1, key = -1;     /* key: the id of what plays it (a key, the arp's, the seq's) */
         bool gate = false, sus = false, stepGate = true;
         float vel = 0.0f, uniDet = 0.0f;
+        float vcmC1 = 0.0f, vcmC2 = 0.0f, vcmCut = 0.0f, vcmRes = 0.0f, vcmEnv = 1.0f, vcmLvl = 1.0f;   /* its VCM card */
         float p1 = 60.0f, p2 = 60.0f, t1 = 60.0f, t2 = 60.0f;   /* the oscillators' pitch now, where it glides */
         float gr1 = 0.0f, gr2 = 0.0f;            /* glide speed (semitones a second), 0: none */
         Osc o1, o2;
@@ -117,10 +127,14 @@ private:
         bool pend = false;
         float panSlot = 0.0f;                    /* its place in PAN SPREAD (-1..1) */
         float press = 0.0f;
+        int ch = 0;                              /* MPE: its channel; its own bend, pressure, slide (around 0) */
+        float mbend = 0.0f, mpress = 0.0f, mslide = 0.0f;
     };
 
     struct Layer {
         const int16_t *P = nullptr;              /* the program's layer */
+        swtd_vcm_card_t vcm[MAXV * 2] = {};    /* VCM: a card per voice and oscillator */
+        int vcmAt = -1;                          /* (the amount they were made for)*/
         Fx fx;
         float lfoPh[4] = {}, lfoSh[4] = {}, lfoShow[4] = {};
         uint32_t lfoSeed = 0x9E3779B9u;
@@ -166,6 +180,9 @@ private:
     const float *tab = nullptr;
     uint32_t ageN = 0, noiseSeed = 0x2545F491u;
     float bendV = 0, mwV = 0, prV = 0, brV = 0, ftV = 0, exV = 0;
+    bool mpe = false;
+    int noteCh = 0;
+    float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};
     float ctl[6] = {};                           /* the same, gliding (chunk) */
     float dcR = 0.999f;
     bool susOn = false, holdOn = false;
@@ -198,5 +215,8 @@ private:
     float stepsPerBeat(int l) const;
     void envGate(Env &e, const int16_t *P, int base, const Voice &v, int ei);
     void envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *tgt, float *k, bool *lin);
+    unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
+    unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */
+    unsigned keyClock = 0;
 };
 } // namespace rv

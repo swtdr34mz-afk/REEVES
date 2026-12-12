@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NAME = "REEVES"
 ENGINE = ["dsp/Engine.cpp", "dsp/Engine.h", "dsp/Params.cpp", "dsp/Params.h", "dsp/Presets.cpp", "dsp/Presets.h",
-          "dsp/Dsp.h", "dsp/Fx.h"]
+          "dsp/Dsp.h", "dsp/Fx.h", "dsp/swtd_vcm.h"]
 
 
 def run(argv, **kw):

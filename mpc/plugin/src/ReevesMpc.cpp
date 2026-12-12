@@ -32,12 +32,18 @@
 
 namespace {
 using namespace rv;
+/* the MPC keeps no program folder: it lists the factory (INIT PATCH + three SIGNATURE sounds) and then the Legacy ones */
+constexpr int MPC_N = NFACTORY + NLEGACY;
+const Program &mpcProgram(int k) { return k < NFACTORY ? FACTORY[k] : LEGACY[k - NFACTORY]; }
+
+/* the MPC keeps its parameters' order: a layer's parameters up to VCM (added later, on the MPC off) */
+constexpr int NL = L_VCM;
 
 enum {
     kVolume = 0,
     kA = 1,
-    kB = kA + NLAYER,
-    kLayerMode = kB + NLAYER,
+    kB = kA + NL,
+    kLayerMode = kB + NL,
     kSplitPoint,
     kVoices,
     kQuality,
@@ -45,7 +51,7 @@ enum {
     kNumParams
 };
 static_assert(kNumParams == 278, "the parameters' order is permanent");
-static_assert(sizeof(SHORT) / sizeof(SHORT[0]) == NLAYER, "a short name for each of a layer's parameters");
+static_assert(sizeof(SHORT) / sizeof(SHORT[0]) == NL, "a short name for each of a layer's parameters");
 
 const char *const NOTE12[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
@@ -56,7 +62,7 @@ public:
     {
         addParam(mpc::floatParam("vol", "Volume", 0.0f, 1.0f, 0.7f, "", 2));
         for (int l = 0; l < 2; l++)
-            for (int p = 0; p < NLAYER; p++) {
+            for (int p = 0; p < NL; p++) {
                 const ParamDef &d = LAYER[p];
                 std::string id = std::string(l ? "b_" : "a_") + d.id, name = std::string(l ? "B " : "A ") + SHORT[p];
                 if (d.kind == K_CHOICE || d.kind == K_ONOFF) {
@@ -79,19 +85,19 @@ public:
         addParam(mpc::boolParam("hold", "Hold", false));
 
         /* the factory programs: VOLUME and the sound; VOICES, QUALITY and HOLD they leave as they are */
-        for (int k = 0; k < NFACTORY; k++) {
+        for (int k = 0; k < MPC_N; k++) {
             std::vector<float> v;
             v.push_back(0.7f);
             for (int l = 0; l < 2; l++)
-                for (int p = 0; p < NLAYER; p++) {
-                    int val = FACTORY[k].layer[l][p];
-                    if (p == L_SEQ_ON && FACTORY[k].layer[l][L_SEQ_TYPE] == ST_POLY)
+                for (int p = 0; p < NL; p++) {
+                    int val = mpcProgram(k).layer[l][p];
+                    if (p == L_SEQ_ON && mpcProgram(k).layer[l][L_SEQ_TYPE] == ST_POLY)
                         val = 0;                 /* (the poly sequencer waits for PLAY) */
                     v.push_back((float)val);
                 }
-            v.push_back((float)FACTORY[k].prog[G_LAYER_MODE]);
-            v.push_back((float)FACTORY[k].prog[G_SPLIT_POINT]);
-            addProgram(FACTORY[k].name, v);
+            v.push_back((float)mpcProgram(k).prog[G_LAYER_MODE]);
+            v.push_back((float)mpcProgram(k).prog[G_SPLIT_POINT]);
+            addProgram(mpcProgram(k).name, v);
         }
         engine.prepare(44100.0);         // (the MPC's rate: made here, on the UI thread, never in process)
         rate = 44100.0;
@@ -120,10 +126,10 @@ public:
             lastProgram = currentProgram();
         } else if (currentProgram() != lastProgram) {
             int k = currentProgram();
-            if (k >= 0 && k < NFACTORY) {
-                std::memcpy(cur.seq, FACTORY[k].seq, sizeof cur.seq);
-                std::memcpy(cur.chord, FACTORY[k].chord, sizeof cur.chord);
-                std::memcpy(cur.name, FACTORY[k].name, sizeof cur.name);
+            if (k >= 0 && k < MPC_N) {
+                std::memcpy(cur.seq, mpcProgram(k).seq, sizeof cur.seq);
+                std::memcpy(cur.chord, mpcProgram(k).chord, sizeof cur.chord);
+                std::memcpy(cur.name, mpcProgram(k).name, sizeof cur.name);
             }
             lastProgram = k;
         }
@@ -267,20 +273,20 @@ private:
     {
         if (!programSent) {              /* (a whole program: the sequences and chords with the parameters) */
             for (int l = 0; l < 2; l++)
-                for (int p = 0; p < NLAYER; p++)
+                for (int p = 0; p < NL; p++)
                     cur.layer[l][p] = (int16_t)layerValue(l, p);
             cur.prog[G_LAYER_MODE] = (int16_t)mpc::clamp(getInt(kLayerMode), 0, 2);
             cur.prog[G_SPLIT_POINT] = (int16_t)mpc::clamp(getInt(kSplitPoint), 0, 127);
             engine.setProgram(cur);
             for (int l = 0; l < 2; l++)
-                for (int p = 0; p < NLAYER; p++)
+                for (int p = 0; p < NL; p++)
                     sent[l][p] = engine.program().layer[l][p];
             sentMode = cur.prog[G_LAYER_MODE];
             sentSplit = cur.prog[G_SPLIT_POINT];
             programSent = true;
         }
         for (int l = 0; l < 2; l++)
-            for (int p = 0; p < NLAYER; p++) {
+            for (int p = 0; p < NL; p++) {
                 int v = layerValue(l, p);
                 if (v != sent[l][p]) {
                     if (p == L_SEQ_ON && engine.program().layer[l][L_SEQ_TYPE] == ST_POLY)
@@ -348,7 +354,7 @@ private:
     Program cur, staged;
     std::atomic<bool> stagedReady{false};
     int lastProgram = 0, pendingProgram = 0;
-    int16_t sent[2][NLAYER] = {};
+    int16_t sent[2][NL] = {};
     int sentMode = -1, sentSplit = -1;
     bool programSent = false, holdSent = false;
     float lastGain = -1.0f;

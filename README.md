@@ -82,6 +82,16 @@ The factory programs' sequences still play inside the engine, but the VST's pane
 
 **Section zoom:** click a section's name (OSCILLATORS or LOW-PASS FILTER) and that section fills the window, sharp and fully playable. The X, ESC, a click beside it or on its name again brings the whole panel back.
 
+## Hardware link (your real Rev2)
+
+**HW LINK** (under the name) connects REEVES to a Prophet Rev2 over its own MIDI ports (a VST3 host passes no SysEx
+to a plugin, so REEVES opens them itself; on Windows a port can be used by one program at a time). **GET** the sound
+being played, a program, a bank or all of them: each lands in a library (*Documents/REEVES/Hardware Library*, one
+.syx per sound, exactly as the Rev2 sent it). **LOAD** a sound into REEVES, **PLAY** it on the Rev2, **WRITE** it into
+one of its programs. **FOLLOW**: turn a knob in REEVES and the Rev2's turns with it (NRPN, both layers). On the Rev2:
+GLOBAL > *MIDI Param Receive* NRPN (or All), *MIDI SysEx* on. The Rev2's description (`swtd-hw/synths/`) is shared
+with the browser librarian [0MN1](https://swtdr34mz-afk.github.io/0MN1/).
+
 ## Phone remote
 
 **PHONE** (under MISC PARAMS, beside UNISON and HOLD): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets layer A's filter, both envelopes and character (shape mods, sub, noise, slop, FX mix, spread, volume), ARP / SEQ / UNISON, detune, glide, HOLD, PANIC and the programs (< >).

@@ -176,7 +176,7 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool down,
 {
     using namespace juce;
     if (on) {
-        g.setGradientFill(ColourGradient(Colour(0xffff2a10).withAlpha(0.5f), r.getCentreX(), r.getCentreY(), Colours::transparentBlack,
+        g.setGradientFill(ColourGradient(Colour(0xff28d4ff).withAlpha(0.5f), r.getCentreX(), r.getCentreY(), Colours::transparentBlack,
                                          r.getRight() + r.getWidth() * 0.45f, r.getCentreY(), true));
         g.fillEllipse(r.expanded(r.getWidth() * 0.5f, r.getHeight() * 1.1f));
     }
@@ -186,8 +186,8 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool down,
     g.fillRoundedRectangle(r, 2.5f);
     auto face = r.reduced(1.8f).translated(0.0f, down ? 0.8f : 0.0f);
     if (on) {
-        ColourGradient lit(Colour(0xffffa070), face.getCentreX(), face.getCentreY(), Colour(0xffd81c0a), face.getRight(), face.getBottom(), true);
-        lit.addColour(0.5, Colour(0xffff4a1c));
+        ColourGradient lit(Colour(0xffb8f6ff), face.getCentreX(), face.getCentreY(), Colour(0xff0888b8), face.getRight(), face.getBottom(), true);
+        lit.addColour(0.5, Colour(0xff28d4ff));   /* (cyan, as the rendered buttons) */
         g.setGradientFill(lit);
     } else
         g.setGradientFill(ColourGradient(Colour(0xff2c2c30), face.getX(), face.getY(), Colour(0xff151517), face.getX(), face.getBottom(), false));
@@ -206,22 +206,22 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool down,
     }
 }
 
-/* over a rendered dark cap: lit, the Rev2's red glowing through its fine grid (brightest in the middle), the glow
+/* over a rendered dark cap: lit, cyan glowing through its fine grid (brightest in the middle), the glow
  * spilling on the panel round it; pressed a hair darker; under the mouse a faint sheen */
 void drawButtonLight(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool down, bool over)
 {
     using namespace juce;
     auto face = r.reduced(1.6f).translated(0.0f, down ? 0.5f : 0.0f);
     if (on) {
-        g.setGradientFill(ColourGradient(Colour(0xffff2a10).withAlpha(0.32f), r.getCentreX(), r.getCentreY(), Colours::transparentBlack,
+        g.setGradientFill(ColourGradient(Colour(0xff10d8ff).withAlpha(0.32f), r.getCentreX(), r.getCentreY(), Colours::transparentBlack,
                                          r.getRight() + r.getWidth() * 0.4f, r.getCentreY(), true));
         g.fillEllipse(r.expanded(r.getWidth() * 0.45f, r.getHeight() * 0.9f));
-        ColourGradient lit(Colour(0xffffa070), face.getCentreX(), face.getCentreY() - face.getHeight() * 0.1f, Colour(0xffc81808),
+        ColourGradient lit(Colour(0xffb8f6ff), face.getCentreX(), face.getCentreY() - face.getHeight() * 0.1f, Colour(0xff0888b8),
                            face.getRight(), face.getBottom(), true);
-        lit.addColour(0.45, Colour(0xffff4a1c));
+        lit.addColour(0.45, Colour(0xff28d4ff));
         g.setGradientFill(lit);
         g.fillRoundedRectangle(face, 1.8f);
-        g.setColour(Colour(0x40a00a00));
+        g.setColour(Colour(0x40006a90));
         for (float x = face.getX() + 2.0f; x < face.getRight() - 1.0f; x += 2.6f)
             g.drawVerticalLine((int)x, face.getY() + 1.5f, face.getBottom() - 1.5f);
         for (float y = face.getY() + 2.0f; y < face.getBottom() - 1.0f; y += 2.6f)
@@ -260,13 +260,13 @@ void drawLed(juce::Graphics &g, juce::Point<float> c, float s, float level)
     level = jlimit(0.0f, 1.0f, level);
     auto body = Rectangle<float>(s * 1.5f, s).withCentre(c);
     if (level > 0.02f) {
-        g.setGradientFill(ColourGradient(Colour(0xffff3a1a).withAlpha(0.6f * level), c.x, c.y, Colours::transparentBlack, c.x + s * 2.2f, c.y, true));
+        g.setGradientFill(ColourGradient(Colour(0xff28d4ff).withAlpha(0.6f * level), c.x, c.y, Colours::transparentBlack, c.x + s * 2.2f, c.y, true));
         g.fillEllipse(Rectangle<float>(s * 4.4f, s * 3.6f).withCentre(c));
     }
     g.setColour(Colours::black.withAlpha(0.9f));
     g.fillRect(body.expanded(1.0f));
-    g.setGradientFill(ColourGradient(Colour(0xff4a120e).interpolatedWith(Colour(0xffffb070), level), c.x, c.y,
-                                     Colour(0xff2a0a08).interpolatedWith(Colour(0xffff2a10), level), body.getRight(), body.getBottom(), true));
+    g.setGradientFill(ColourGradient(Colour(0xff0e2a33).interpolatedWith(Colour(0xffb8f6ff), level), c.x, c.y,
+                                     Colour(0xff061a20).interpolatedWith(Colour(0xff0aa8e0), level), body.getRight(), body.getBottom(), true));
     g.fillRect(body);
 }
 

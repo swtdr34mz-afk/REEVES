@@ -13,10 +13,146 @@
 #pragma once
 #include "Dsp.h"
 #include "Params.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <vector>
 
 namespace rv
 {
+/* The REVERB: a hall after Jon Dattorro's figure-eight tank (Effect Design 1, 1997), grown a third for a hall's size.
+ * Pre-delay, four input diffusers that smear the attack into a dense wash, two cross-fed halves each with a slowly
+ * moving allpass (no metallic ring, no "boing"), a damped delay and a second diffuser; the outputs taken from seven
+ * points of the other half, so left and right are uncorrelated. TIME: the decay (0.3 .. 14 s), COLOUR: the damping. */
+class Hall
+{
+public:
+    void prepare(float rate)
+    {
+        sr = rate;
+        const float k = sr / 29761.0f * SIZE;
+        for (int i = 0; i < NB; i++) {
+            len[i] = std::max(2, (int)std::lround(LEN[i] * k));
+            buf[i].assign((size_t)(len[i] + EXC + 4), 0.0f);
+        }
+        pre.assign((size_t)(sr * 0.05f) + 4, 0.0f);
+        clear();
+    }
+    void flush()
+    {
+        lp[0] = flushDn(lp[0]);
+        lp[1] = flushDn(lp[1]);
+        fbL = flushDn(fbL);
+        fbR = flushDn(fbR);
+        bw = flushDn(bw);
+    }
+    void clear()
+    {
+        for (auto &b : buf)
+            std::fill(b.begin(), b.end(), 0.0f);
+        std::fill(pre.begin(), pre.end(), 0.0f);
+        std::memset(w, 0, sizeof w);
+        preW = 0;
+        bw = lp[0] = lp[1] = 0.0f;
+        fbL = fbR = 0.0f;
+    }
+    /* one sample: in (mono), out yl, yr; t60 in seconds, damp in Hz */
+    void run(float in, float t60, float damp, float &yl, float &yr)
+    {
+        const float isr = 1.0f / sr;
+        /* pre-delay ~ 22 ms */
+        int pn = (int)pre.size(), pd = (int)(sr * 0.022f);
+        pre[(size_t)preW] = in;
+        float x = pre[(size_t)((preW - pd + pn) % pn)];
+        preW = (preW + 1) % pn;
+        bw += (x - bw) * 0.72f;                              /* the input's bandwidth (a soft top) */
+        x = bw;
+        x = ap(0, x, 0.75f);
+        x = ap(1, x, 0.75f);
+        x = ap(2, x, 0.625f);
+        x = ap(3, x, 0.625f);
+        x = ap(12, x, 0.6f);                                 /* (two more, longer: a hall's denser start) */
+        x = ap(13, x, 0.6f);
+        /* the decay over one half's loop */
+        float loop = (float)(len[4] + len[5] + len[6] + len[7]) * isr;
+        float g = std::pow(10.0f, -1.5f * loop / std::max(t60, 0.1f));   /* (applied twice a half: each half of it) */
+        g = g > 0.985f ? 0.985f : g;
+        float kd = 1.0f - std::exp(-2.0f * PI * damp * isr);
+        mph += 0.62f * isr;
+        if (mph >= 1.0f)
+            mph -= 1.0f;
+        const float ex = (float)EXC * 0.5f;
+        /* left half (fed by the right's end), right half (fed by the left's) */
+        float a = x + fbR * g;
+        a = apMod(4, a, -0.7f, ex * (1.0f + std::sin(2.0f * PI * mph)));
+        a = dly(5, a);
+        lp[0] += (a - lp[0]) * kd;
+        a = ap(6, lp[0] * g, 0.5f);
+        float l2 = dly(7, a);
+        float b = x + fbL * g;
+        b = apMod(8, b, -0.7f, ex * (1.0f + std::cos(2.0f * PI * mph)));
+        b = dly(9, b);
+        lp[1] += (b - lp[1]) * kd;
+        b = ap(10, lp[1] * g, 0.5f);
+        float r2 = dly(11, b);
+        fbL = l2;
+        fbR = r2;
+        /* the taps (Dattorro's table, scaled) */
+        /* the diffused input itself as the hall's early part, the right through one more diffuser (no hole in the
+           first tenth of a second) */
+        float eR = ap(14, x, 0.6f);
+        yl = 0.3f * x + 0.6f * (tap(9, 266) + tap(9, 2974) - tap(10, 1913) + tap(11, 1996) - tap(5, 1990) - tap(6, 187) - tap(7, 1066));
+        yr = 0.3f * eR + 0.6f * (tap(5, 353) + tap(5, 3627) - tap(6, 1228) + tap(7, 2673) - tap(9, 2111) - tap(10, 335) - tap(11, 121));
+    }
+
+private:
+    static constexpr int NB = 15, EXC = 32;
+    static constexpr float SIZE = 1.35f;
+    /* 0-3 input diffusers, 4 moving allpass L, 5 delay L, 6 allpass L, 7 delay L, 8-11 the same for the right, 12-13 two more
+     input diffusers, 14 the right's early diffuser */
+    static constexpr float LEN[NB] = {142, 107, 379, 277, 672, 4453, 1800, 3720, 908, 4217, 2656, 3163, 557, 853, 1201};
+    std::vector<float> buf[NB], pre;
+    int len[NB] = {}, w[NB] = {}, preW = 0;
+    float sr = 44100.0f, bw = 0.0f, lp[2] = {}, fbL = 0.0f, fbR = 0.0f, mph = 0.0f;
+
+    float &at(int i, int back)
+    {
+        int n = (int)buf[i].size();
+        int p = w[i] - back;
+        while (p < 0)
+            p += n;
+        return buf[i][(size_t)p];
+    }
+    void push(int i, float v)
+    {
+        buf[i][(size_t)w[i]] = v;
+        w[i] = (w[i] + 1) % (int)buf[i].size();
+    }
+    float dly(int i, float v)
+    {
+        float y = at(i, len[i]);
+        push(i, v);
+        return y;
+    }
+    float ap(int i, float v, float k)
+    {
+        float z = at(i, len[i]);
+        float u = v + k * z;
+        push(i, u);
+        return z - k * u;
+    }
+    float apMod(int i, float v, float k, float exc)
+    {
+        float d = (float)len[i] + exc;
+        int i0 = (int)d;
+        float f = d - (float)i0, z = at(i, i0) * (1.0f - f) + at(i, i0 + 1) * f;
+        float u = v + k * z;
+        push(i, u);
+        return z - k * u;
+    }
+    float tap(int i, float n) { return at(i, std::max(1, (int)std::lround(n * sr / 29761.0f * SIZE))); }
+};
+
 class Fx
 {
 public:
@@ -33,12 +169,7 @@ public:
             mdN <<= 1;
         md[0].assign((size_t)mdN, 0.0f);
         md[1].assign((size_t)mdN, 0.0f);
-        for (int i = 0; i < 8; i++) {
-            int len = (int)(RV_LEN[i] * sr / 44100.0f * 1.6f) + 4;
-            rvLine[i].assign((size_t)len, 0.0f);
-        }
-        for (int i = 0; i < 4; i++)
-            rvAp[i].assign((size_t)((int)(RV_AP[i] * sr / 44100.0f) + 2), 0.0f);
+        hall.prepare(sr);
         clear();
     }
     void clear()
@@ -47,13 +178,7 @@ public:
             std::fill(b.begin(), b.end(), 0.0f);
         for (auto &b : md)
             std::fill(b.begin(), b.end(), 0.0f);
-        for (auto &b : rvLine)
-            std::fill(b.begin(), b.end(), 0.0f);
-        for (auto &b : rvAp)
-            std::fill(b.begin(), b.end(), 0.0f);
-        std::memset(rvW, 0, sizeof rvW);
-        std::memset(rvApW, 0, sizeof rvApW);
-        std::memset(rvLp, 0, sizeof rvLp);
+        hall.clear();
         std::memset(ph6, 0, sizeof ph6);
         std::memset(bbdLp, 0, sizeof bbdLp);
         std::memset(fbS, 0, sizeof fbS);
@@ -86,6 +211,7 @@ public:
     }
     float tailLevel() const { return tail; }
 
+    int prime = -1;                                                 /* switched on: samples still filling (-1: none) */
     void process(float *L, float *R, int n)
     {
         const float kp = 1.0f - std::exp(-1.0f / (0.02f * sr));     /* the parameters' glide: 20 ms */
@@ -103,8 +229,21 @@ public:
                     }
                 }
             } else if (wantType == type && wantRun && xf < 1.0f) {
-                xf = minf(1.0f, xf + kx);
+                if (xf == 0.0f && prime < 0) {               /* switched on: emptied, then 30 ms filled before it is heard */
+                    clearState();
+                    prime = (int)(0.03f * sr);
+                }
+                if (prime > 0) {                             /* (its delay lines filling: no step from silence to sound) */
+                    float pl = L[i], pr = R[i], wl0 = pl, wr0 = pr;
+                    run(pl, pr, wl0, wr0);
+                    prime--;
+                } else {
+                    prime = -1;
+                    xf = minf(1.0f, xf + kx);
+                }
             }
+            if (!wantRun && xf == 0.0f)
+                prime = -1;
             on = xf > 0.0f;
             sMix += (tMix - sMix) * kp;
             sP1 += (tP1 - sP1) * kp;
@@ -129,13 +268,10 @@ public:
             for (int k = 0; k < 6; k++)
                 ph6[c][k] = flushDn(ph6[c][k]);
         }
-        for (float &v : rvLp)
-            v = flushDn(v);
+        hall.flush();
     }
 
 private:
-    static constexpr float RV_LEN[8] = {1557, 1617, 1491, 1422, 1277, 1356, 1188, 1116};
-    static constexpr float RV_AP[4] = {142, 107, 379, 277};
     static constexpr float DLY_BEATS[11] = {4.0f, 3.0f, 2.0f, 1.5f, 1.0f, 2.0f / 3.0f, 0.75f, 0.5f, 1.0f / 3.0f, 0.375f, 0.25f};
 
     float sr = 44100.0f;
@@ -144,10 +280,9 @@ private:
     float tMix = 0, tP1 = 0, tP2 = 0, sMix = 0, sP1 = 0, sP2 = 0, xf = 0, bpm = 120, trackHz = 0, tail = 0;
     float dlTime[2] = {0.25f, 0.25f};     /* the delay's time, gliding (seconds) */
 
-    std::vector<float> dl[2], md[2], rvLine[8], rvAp[4];
+    std::vector<float> dl[2], md[2];
+    Hall hall;
     int dlN = 1, dlW = 0, mdN = 1, mdW = 0;
-    int rvW[8] = {}, rvApW[4] = {};
-    float rvLp[8] = {}, rvMph[8] = {};
     float lfoPh = 0.0f, ph6[2][6] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f;
     float hpS1[2] = {}, hpS2[2] = {}, dsLp[2] = {}, ringPh = 0.0f;
     uint32_t seed = 0x13579BDFu;
@@ -312,49 +447,9 @@ private:
             break;
         }
         case FX_REVERB: {
-            /* eight lines with a Householder mix, each damped (COLOUR) and gently moving; TIME: the decay */
             float t60 = 0.3f + std::pow(sP1 / 255.0f, 1.6f) * 14.0f;
             float damp = 1500.0f * std::exp2(sP2 / 127.0f * 3.6f);
-            float kd = 1.0f - std::exp(-2.0f * PI * damp * isr);
-            float in = 0.35f * (x0 + x1);
-            for (int i = 0; i < 4; i++) {                        /* input diffusion */
-                auto &b = rvAp[i];
-                int N = (int)b.size(), w = rvApW[i];
-                float z = b[(size_t)w], y = -0.6f * in + z;
-                b[(size_t)w] = in + 0.6f * y;
-                rvApW[i] = (w + 1) % N;
-                in = y;
-            }
-            float o[8], sum = 0.0f;
-            for (int i = 0; i < 8; i++) {
-                auto &b = rvLine[i];
-                int N = (int)b.size();
-                rvMph[i] += (0.3f + 0.07f * (float)i) * isr;
-                if (rvMph[i] >= 1.0f)
-                    rvMph[i] -= 1.0f;
-                float len = RV_LEN[i] * sr / 44100.0f * (1.0f + 0.4f * minf(sP1 / 255.0f * 1.5f, 1.0f));
-                float d = minf(len + 6.0f * std::sin(2.0f * PI * rvMph[i]), (float)N - 3.0f);
-                float p = (float)rvW[i] - d;
-                while (p < 0.0f)
-                    p += (float)N;
-                int i0 = (int)p;
-                float f = p - (float)i0, a = b[(size_t)(i0 % N)], c = b[(size_t)((i0 + 1) % N)];
-                float y = a + (c - a) * f;
-                float g = std::pow(10.0f, -3.0f * (d / sr) / t60);
-                rvLp[i] += (y - rvLp[i]) * kd;
-                o[i] = rvLp[i] * g;
-                sum += o[i];
-            }
-            sum *= 0.25f;
-            for (int i = 0; i < 8; i++) {
-                auto &b = rvLine[i];
-                int N = (int)b.size();
-                float v = o[i] - sum + ((i & 1) ? in : in * 0.9f);
-                b[(size_t)rvW[i]] = v > 3.0f ? 3.0f : v < -3.0f ? -3.0f : v;
-                rvW[i] = (rvW[i] + 1) % N;
-            }
-            yl = 0.6f * (o[0] + o[2] + o[4] + o[6]);
-            yr = 0.6f * (o[1] + o[3] + o[5] + o[7]);
+            hall.run(0.5f * (x0 + x1), t60, damp, yl, yr);
             break;
         }
         case FX_RINGMOD: {

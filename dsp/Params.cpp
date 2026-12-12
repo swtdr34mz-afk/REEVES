@@ -151,6 +151,7 @@ const ParamDef LAYER[NLAYER] = {
     C("key_mode", "Key Mode", NKEYMODE, KM_LAST, KEYMODE),
     N("pb_range", "Pitchbend Range", 0, 12, 2),
     C("pan_mode", "Pan Mod Mode", 2, 0, PANMODE),
+    N("vcm", "VCM", 0, 127, 0),
 };
 
 const ParamDef PROGRAM[NPROGRAM] = {

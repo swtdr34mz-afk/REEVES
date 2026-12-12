@@ -13,6 +13,7 @@
 #include "LowSplit.h"
 #include "Presets.h"
 #include "SwtdRemote.h"
+#include "SwtdHw.h"
 
 class ReevesProcessor : public juce::AudioProcessor
 {
@@ -72,6 +73,7 @@ public:
     juce::MidiKeyboardState keyboardState;
     juce::MidiMessageCollector uiMidi;          /* the editor's wheels */
     std::atomic<float> uiScale{0.9f};
+    std::atomic<bool> mpeOn{false};              /* MPE: each note its own bend, pressure and slide (saved with the project) */
     std::atomic<bool> uiScaleSet{false};         /* (a size chosen: else the window opens as large as the screen allows) */
     std::atomic<int> editLayer{0};              /* EDIT LAYER B: the panel shows layer B */
 
@@ -87,6 +89,7 @@ public:
     std::vector<juce::String> userGroup;
     static juce::File programFolder();
     void loadUserPrograms();
+    void keepLegacyBank();
     /* the folder read again (after an import): the sound playing keeps its number */
     void rescanUser()
     {
@@ -143,8 +146,12 @@ public:
     /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
     swtd::remote::Remote remote{"REEVES", juce::Colour(0xffe8382f), this};
 
+    /* the hardware link (swtd-hw/): a real Rev2's sounds into a library and back, FOLLOW turns its knobs */
+    swtd::hw::Session hw{"REEVES"};
+
 private:
     void setupRemote();
+    void setupHardware();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ReevesProcessor)
 };

@@ -215,6 +215,10 @@ bool Engine::layerActive(int l) const { return l == 0 || prog.prog[G_LAYER_MODE]
 /* ------------------------------------------------------------------- notes --- */
 void Engine::noteOn(int note, float vel)
 {
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] > 0)
+        keyAgain[note] = keyClock;
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] < 255)
+        keyCount[note]++;
     int m = prog.prog[G_LAYER_MODE];
     if (m == LM_SPLIT)
         layerKey(note < prog.prog[G_SPLIT_POINT] ? 0 : 1, note, vel, true);
@@ -226,6 +230,15 @@ void Engine::noteOn(int note, float vel)
 }
 void Engine::noteOff(int note)
 {
+    /* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off):
+       the key counted twice, the old note-off does not cut the new note */
+    if (note >= 0 && note < 128) {
+        if (keyCount[note] > 1 && keyClock - keyAgain[note] < 1024) {
+            keyCount[note]--;
+            return;
+        }
+        keyCount[note] = 0;
+    }
     for (int l = 0; l < 2; l++)                /* (both: a split point moved while a key was held) */
         layerKey(l, note, 0.0f, false);
 }
@@ -317,6 +330,7 @@ void Engine::layerKey(int l, int note, float vel, bool down)
             ly.recFresh = true;
         }
         if (P[L_ARP_ON] && !ly.playing) {
+            stopNote(l, note);                  /* (a voice the key started before the patch switched the arp on) */
             if (holdOn || susOn) {
                 ly.arpLatched = true;
                 return;
@@ -324,10 +338,17 @@ void Engine::layerKey(int l, int note, float vel, bool down)
             arpRebuild(l);
             return;
         }
-        if (P[L_UNISON])
+        if (P[L_UNISON]) {
             unisonUpdate(l, false);
-        else
+            stopNote(l, note);                  /* (a voice the key started before the patch switched unison on) */
+        } else {
             stopNote(l, note);
+            if (ly.nKeys == 0) {                /* the last key up: the unison's and the arp's voices of the patch before too */
+                stopNote(l, K_UNI);
+                if (!ly.playing)
+                    stopNote(l, K_ARP);
+            }
+        }
         if (ly.nKeys == 0)
             ly.gRunning = false;
     }
@@ -415,6 +436,13 @@ void Engine::startVoice(Voice &v, int l, int key, int note, float vel, float det
 {
     const int16_t *P = L_[l].P;
     Layer &ly = L_[l];
+    {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+        const bool own = mpe && noteCh >= 2;
+        v.ch = noteCh;
+        v.mbend = own ? chBend[noteCh] : 0.0f;
+        v.mpress = own ? chPress[noteCh] : 0.0f;
+        v.mslide = own ? chSlide[noteCh] : 0.0f;
+    }
     bool busy = v.e[1].st != ES_IDLE && v.layer >= 0;
     if (busy && (v.layer != l || v.key != key) && retrig && v.e[1].v > 0.001f) {
         /* taken while it sounds: out in 4.5 ms, then this note */
@@ -610,6 +638,27 @@ void Engine::hold(bool on)
         sustain(susOn);
 }
 void Engine::bend(float v) { bendV = clampf(v, -1.0f, 1.0f); }
+void Engine::mpeBend(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { bend(x); return; }
+    chBend[ch] = clampf(x, -1.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mbend = chBend[ch];
+}
+void Engine::mpePressure(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { pressure(x); return; }
+    chPress[ch] = clampf(x, 0.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mpress = chPress[ch];
+}
+void Engine::mpeSlide(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) return;
+    chSlide[ch] = clampf(x, 0.0f, 1.0f) - 0.5f;
+    for (auto &v : V)
+        if (v.ch == ch) v.mslide = chSlide[ch];
+}
 void Engine::modWheel(float v) { mwV = clampf(v, 0.0f, 1.0f); }
 void Engine::pressure(float v) { prV = clampf(v, 0.0f, 1.0f); }
 void Engine::breath(float v) { brV = clampf(v, 0.0f, 1.0f); }
@@ -618,6 +667,8 @@ void Engine::expression(float v) { exV = clampf(v, 0.0f, 1.0f); }
 
 void Engine::allOff()
 {
+    for (auto &k : keyCount)
+        k = 0;
     for (int l = 0; l < 2; l++) {
         Layer &ly = L_[l];
         ly.nKeys = 0;
@@ -1096,7 +1147,7 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *t
     *lin = false;
     static const int BASE[3] = {L_FDEL, L_ADEL, L_E3DEL};
     const int16_t *Q = P + BASE[ei];
-    float dt = (float)CH / sr;
+    float dt = (float)CH / sr / v.vcmEnv;   /* (VCM: this card's envelopes a shade quicker or slower) */
     if (e.st == ES_DELAY) {
         e.dly -= dt;
         if (e.dly <= 0.0f)
@@ -1189,6 +1240,16 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     Layer &ly = L_[v.layer];
     const int16_t *P = ly.P;
     const float dt = (float)CH / sr, isr = 1.0f / sr;
+    /* VCM: this voice's card (made again only when the amount changes) */
+    if (P[L_VCM] != ly.vcmAt) {
+        ly.vcmAt = P[L_VCM];
+        swtd_vcm_make(ly.vcm, MAXV, 2, swtd_vcm_seed("reeves") + (uint32_t)v.layer, (float)P[L_VCM] / 127.0f);
+    }
+    {
+        const int vi = (int)(&v - V);
+        const swtd_vcm_card_t &a = ly.vcm[vi * 2], &b = ly.vcm[vi * 2 + 1];
+        v.vcmC1 = a.cents; v.vcmC2 = b.cents; v.vcmCut = a.cutoff; v.vcmRes = a.reso * 127.0f; v.vcmEnv = a.env; v.vcmLvl = a.level;
+    }
     /* the sources */
     float src[NMODSRC];
     src[MS_OFF] = 0.0f;
@@ -1210,7 +1271,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     src[MS_ENV3] = v.e[2].v;
     src[MS_PITCHBEND] = ctl[0];
     src[MS_MODWHEEL] = ctl[1];
-    src[MS_PRESSURE] = ctl[2];
+    const bool mpeOwn = mpe && v.ch >= 2;
+    src[MS_PRESSURE] = mpeOwn ? v.mpress : ctl[2];
     src[MS_BREATH] = ctl[3];
     src[MS_FOOT] = ctl[4];
     src[MS_EXPRESSION] = ctl[5];
@@ -1247,10 +1309,10 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.p2 = v.p2 < v.t2 ? minf(v.p2 + st, v.t2) : maxf(v.p2 - st, v.t2);
     } else
         v.p2 = v.t2;
-    float bendS = ctl[0] * (float)P[L_PB_RANGE];
+    float bendS = ctl[0] * (float)P[L_PB_RANGE] + (mpeOwn ? v.mbend * 48.0f : 0.0f);
     float k1 = P[L_O1_KEY] ? v.p1 : 60.0f, k2 = P[L_O2_KEY] ? v.p2 : 60.0f;
-    float n1 = k1 + (float)(P[L_O1_FREQ] - 36) + P[L_O1_FINE] * 0.01f + (v.dr1 + v.uniDet) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
-    float n2 = k2 + (float)(P[L_O2_FREQ] - 36) + P[L_O2_FINE] * 0.01f + (v.dr2 - v.uniDet * 0.7f) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
+    float n1 = k1 + (float)(P[L_O1_FREQ] - 36) + P[L_O1_FINE] * 0.01f + (v.dr1 + v.uniDet + v.vcmC1) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
+    float n2 = k2 + (float)(P[L_O2_FREQ] - 36) + P[L_O2_FINE] * 0.01f + (v.dr2 - v.uniDet * 0.7f + v.vcmC2) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
     float inc1 = minf(hzOf(n1) * isr, 0.45f), inc2 = minf(hzOf(n2) * isr, 0.45f);
     Wave w1, w2;
     w1.set(P[L_O1_SHAPE], ((float)P[L_O1_SHMOD] + (d[MD_OSC1_SHAPE] + d[MD_OSC_SHAPE]) * (99.0f / 127.0f)) / 99.0f);
@@ -1270,10 +1332,10 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.kCut += ((float)P[L_CUTOFF] - v.kCut) * ka;
         v.kRes += ((float)P[L_RESO] - v.kRes) * ka;
     }
-    float cutU = v.kCut + d[MD_CUTOFF] * (164.0f / 127.0f) + v.vel * (float)P[L_FVEL] * 0.6f;
-    float oct0 = cutU * (10.0f / 164.0f) + ((float)P[L_KEYAMT] / 64.0f) * (v.p1 - 60.0f) / 12.0f;
+    float cutU = v.kCut + d[MD_CUTOFF] * (164.0f / 127.0f) + v.vel * (float)P[L_FVEL] * 0.6f + (mpeOwn ? v.mslide * 80.0f : 0.0f);
+    float oct0 = cutU * (10.0f / 164.0f) + ((float)P[L_KEYAMT] / 64.0f) * (v.p1 - 60.0f) / 12.0f + v.vcmCut;
     float envOct = famt * (0.96f / 12.0f);   /* (measured: 0.96 semitone a step, 127 opens it 121.9) */
-    float reso = clampf(v.kRes + d[MD_RESO], 0.0f, 127.0f) / 127.0f;
+    float reso = clampf(v.kRes + d[MD_RESO] + v.vcmRes, 0.0f, 127.0f) / 127.0f;
     bool pole4 = P[L_POLE4] != 0;
     /* the amplifier */
     float avs = 1.0f - (float)P[L_AVEL] / 127.0f * (1.0f - v.vel);
@@ -1302,7 +1364,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     tgt[SM_AM] = clampf((float)P[L_AUDIOMOD] + d[MD_AUDIOMOD], 0.0f, 127.0f) / 127.0f * 4.0f;   /* octaves */
     tgt[SM_AMT] = clampf((float)P[L_AENV_AMT] + d[MD_AENV_AMT] + d[MD_ENV_AMT], 0.0f, 127.0f) / 127.0f * avs;
     tgt[SM_BASE] = clampf((float)P[L_VCA_LEVEL] / 127.0f + d[MD_VCA] / 127.0f, 0.0f, 1.0f);
-    tgt[SM_PGM] = pgm;
+    tgt[SM_PGM] = pgm * v.vcmLvl;
     tgt[SM_PAN] = pan;
     tgt[SM_INC1] = inc1;
     tgt[SM_INC2] = inc2;
@@ -1583,6 +1645,7 @@ void Engine::chunk()
 
 void Engine::render(float *L, float *R, int n)
 {
+    keyClock += (unsigned)n;
     while (n > 0) {
         if (gpos >= CH) {
             chunk();

@@ -9,6 +9,83 @@ Discord post follow.
 ## Unreleased
 - Fix: SysEx import now maps Rev2 modulation destinations correctly (mod matrix, LFOs, Env 3, controllers were off by one slot)
 
+## 1.10.5
+- Your own files (presets, settings) now live together in one main folder, Documents/swtdr34mz/<plugin>, instead of a folder per plugin directly in Documents. An existing folder moves in by itself on the first start. <!-- no-announce -->
+
+## 1.10.4
+- Your own presets come back: sounds saved in another place (an older name of the plugin's folder, or Documents/AppData when one of them was blocked on a start) are gathered once into your presets, folders included; nothing is overwritten or deleted <!-- no-announce -->
+
+## 1.10.3
+- New: the manual is now inside the plugin. "?" → Manual opens it right on the panel, no internet needed (Esc or X closes it). The online manual with pictures is still one click away. <!-- no-announce -->
+
+## 1.10.2
+- Mac: the standalone app no longer crashes when you press "Bluetooth MIDI" in the Audio/MIDI settings - macOS now asks once for Bluetooth access and Bluetooth MIDI devices work <!-- no-announce -->
+
+## 1.10.1
+- Your own presets can live in folders now: every subfolder of your preset folder (Bass, Pluck, Pads ...) shows up as its own category in the preset menu <!-- no-announce -->
+
+## 1.10.0
+- A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - MIDNIGHT ENGINE (pad), COLD FUSION BRASS (poly) and SUBWAY PRESSURE (bass). REEVES is an instrument to learn, not a preset dispenser
+- Already had REEVES? Your own programs stay right where they are, and the old factory programs (plus seven more new SIGNATURE sounds: IRON CATHEDRAL, BLACK BLOOM, SYNC RUNNER, HALO STRINGS, NEON STEPS, AURORA DRIFT, TECTONIC) are kept for you in Programs/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
+- Reverb: a new hall - dense, wide and smooth, no more springy, metallic ring. TIME and COLOUR work as before.
+- Mod matrix: the display shows the whole slot at once - source, amount, destination. Click a line to pick it, drag the amount up and down (Shift for fine, double-click for 0), a plain click opens the list.
+- Panel: OSC SYNC sits between the two SHAPE buttons instead of squeezed between the knob rows; the LFO wave list no longer touches the FREQUENCY knob.
+
+## 1.9.0
+- New: HW LINK for your real Prophet Rev2 (the button under the name). Choose its MIDI ports and CONNECT, then GET the sound being played, a program, a bank or all of them into a library (Documents/REEVES/Hardware Library, one .syx per sound, exactly as the Rev2 sent it). LOAD a sound into REEVES, PLAY it on the Rev2, or WRITE it into one of its programs.
+- New: FOLLOW - turn a knob in REEVES and the Rev2 turns with it (NRPN, both layers). On the Rev2, set GLOBAL > MIDI Param Receive to NRPN (or All) and MIDI SysEx on.
+- REEVES' sound sent to the Rev2 keeps everything of the Rev2's own sound that REEVES does not know.
+
+## 1.8.2
+- MPE: switch it on in the program menu - each note its own pitch bend (48 semitones), pressure and slide (CC 74); saved with the project
+
+## 1.8.1
+- Panel tidied: the display in the middle, the buttons in two straight rows (LIGHT and HQ moved beside GLOBAL, VOICES is one button: lit = 16 voices), the name and the tag lined up with them, all labels in capitals; the LFO shape list clear of its frame, CLK SYNC and KEY SYNC with room beside the knobs.
+- All LEDs and lit buttons in cyan, one colour across the panel.
+
+## 1.8.0
+- New: VCM (MISC PARAMS > VCM, also on the phone): every voice gets its own small, fixed character - an oscillator a few cents off, a filter a little brighter or darker, envelopes a shade quicker or slower - like a real instrument built from voice cards. 0 = off, so existing sounds stay as they are.
+- The ? now sits right beside PHONE, and Section zoom can be switched on or off there (off by default).
+
+## 1.7.21
+<!-- no-announce -->
+- Mac installer: the VST3 now goes into /Library/Audio/Plug-Ins/VST3/SWTDR34MZ (same as P0RT4L); an older copy right in VST3 is removed, so the DAW does not list it twice.
+
+## 1.7.20
+- Tests: the click test also moves the drives and the distortion. <!-- no-announce -->
+
+## 1.7.19
+- Fix: no more click when you switch an effect on (most clearly the chorus): it fills before it is heard, then fades in.
+- Tests: a click test (a wave, the effect on/off, its type, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
+
+## 1.7.18
+- Type a value: Cmd-click (Ctrl-click on Windows/Linux) a knob or fader, type the number (units as shown: k, Hz, ms, s ...) or a switch's setting, Enter. Esc or a click elsewhere closes the box.
+
+## 1.7.17
+- Fix: a note-on that simply comes twice (with one note-off) no longer leaves the note hanging. <!-- no-announce -->
+
+## 1.7.16
+- Fix: chord changes written in the DAW keep every note - a note shared by both chords (its new start arriving before the old end) no longer drops out of the arpeggio or gets cut.
+
+## 1.7.15
+- Fix: no more hanging notes when you change the program while holding keys (e.g. to a program with the arpeggiator or unison on, or back). Letting go of the keys now always ends the notes.
+
+## 1.7.14
+- Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
+
+## 1.7.13
+- Fix: the PHONE remote no longer shows a Seq switch - a leftover of the removed sequencer.
+
+## 1.7.12
+- Fix: Seq 1-4 are gone from the mod sources list - they were leftovers of the removed sequencer. Old programs still load as before. (Thanks Chalisque for the hint!)
+
+## 1.7.11
+- Fix: Phone remote times out on some Windows PCs. The QR code could carry the address of Windows' Mobile Hotspot instead of your Wi-Fi. The plugin now picks the Wi-Fi first, and a new Network button in the PHONE panel switches to the next address if your PC has several. (Thanks Mywpmusic for the report!)
+
+## 1.7.10
+- Lit buttons now glow cyan instead of red.
+
 ## 1.7.9
 - New badge: REEVES in wide, forward-leaning chrome capitals with three amber speed lines, centred in its block; LIGHT and GRAPHICS HQ centred above it.
 - The 8 / 16 Voices labels now sit exactly beside their LEDs.

@@ -12,9 +12,11 @@
  * the gated sequencer's steps are drawn with the mouse. */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 #include "SectionZoom.h"
+#include "SwtdWelcome.h"
 #include "ui/Render.h"
 
 class ReevesPanel : public juce::Component, private juce::Timer
@@ -38,6 +40,7 @@ public:
         std::function<void(int)> set;
         int lo = 0, hi = 127;
         std::function<juce::String(int)> text;
+        std::function<bool(int)> skip;           /* values left out of the menu and the value knob */
     };
     Page page = P_HOME;
     int item = 0;
@@ -97,6 +100,8 @@ class ReevesEditor : public juce::AudioProcessorEditor
 {
 public:
     explicit ReevesEditor(ReevesProcessor &);
+    void placeHelp();
+    void placeHw();
     void resized() override;
     bool sized = false;                      /* (resizes during the constructor keep nothing) */
 
@@ -108,5 +113,8 @@ private:
     /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
     swtd::Tips tips { this, "reeves", kTips };
     swtd::HelpButton help { "reeves" };
+    std::unique_ptr<juce::Component> hwButton;  /* HW LINK: a real Rev2 (swtd-hw), between the 8/16 VOICES line and the tag */
+    swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
+    std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ReevesEditor)
 };

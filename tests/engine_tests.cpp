@@ -6,11 +6,13 @@
 #include "Engine.h"
 #include "Presets.h"
 #include "Rev2Syx.h"
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <cstring>
 
 using namespace rv;
 static int fails = 0;
@@ -57,23 +59,28 @@ static void chord(Engine &e, bool on)
 
 int main()
 {
+    /* the factory: INIT PATCH + three SIGNATURE sounds; the old programs kept as LEGACY */
+    CHECK(NFACTORY == 4 && std::strcmp(FACTORY[0].name, "Init Patch") == 0, "factory: %d, first %s", NFACTORY, FACTORY[0].name);
+    CHECK(NLEGACY > 16, "legacy: %d", NLEGACY);
+    std::vector<Program> ALL(FACTORY, FACTORY + NFACTORY);
+    ALL.insert(ALL.end(), LEGACY, LEGACY + NLEGACY);
     /* every factory program, three rates */
     const double rates[3] = {44100.0, 48000.0, 96000.0};
     for (double sr : rates)
-        for (int p = 0; p < NFACTORY; p++) {
+        for (int p = 0; p < (int)ALL.size(); p++) {
             Engine e;
             e.prepare(sr);
-            e.setProgram(FACTORY[p]);
+            e.setProgram(ALL[p]);
             e.host(false, 0.0, 120.0, false);
             chord(e, true);
             Stats a = run(e, (int)(sr * 1.5));
             chord(e, false);
             Stats b = run(e, (int)(sr * 1.0));
-            CHECK(!a.nan && !b.nan, "%s @%g: NaN", FACTORY[p].name, sr);
-            CHECK(a.peak < 4.0f, "%s @%g: peak %.2f", FACTORY[p].name, sr, a.peak);
-            CHECK(a.rms > 0.003f, "%s @%g: too quiet (rms %.4f)", FACTORY[p].name, sr, a.rms);
+            CHECK(!a.nan && !b.nan, "%s @%g: NaN", ALL[p].name, sr);
+            CHECK(a.peak < 4.0f, "%s @%g: peak %.2f", ALL[p].name, sr, a.peak);
+            CHECK(a.rms > 0.003f, "%s @%g: too quiet (rms %.4f)", ALL[p].name, sr, a.rms);
             if (sr == 44100.0)
-                std::printf("  %-20s peak %.2f rms %.3f\n", FACTORY[p].name, a.peak, a.rms);
+                std::printf("  %-20s peak %.2f rms %.3f\n", ALL[p].name, a.peak, a.rms);
         }
     /* every effect, the filter both ways, resonance at the top */
     for (int fx = 0; fx < NFXTYPE; fx++)
@@ -185,8 +192,8 @@ int main()
         Engine a, b;
         a.prepare(44100.0);
         b.prepare(44100.0);
-        a.setProgram(FACTORY[1]);
-        b.setProgram(FACTORY[1]);
+        a.setProgram(LEGACY[LEGACY_OLD + 1]);
+        b.setProgram(LEGACY[LEGACY_OLD + 1]);
         chord(a, true);
         chord(b, true);
         std::vector<float> L1(44100), R1(44100), L2(44100), R2(44100);
@@ -239,6 +246,18 @@ int main()
         chord(e, false);
         run(e, 44100);
         CHECK(e.voicesSounding() == 0, "arp: %d voices after", e.voicesSounding());
+        /* the next chord shares a note, its note-on before the old note-off (a DAW): the note stays in the arpeggio */
+        chord(e, true);
+        run(e, 44100 / 2);
+        e.noteOn(60, 0.8f);
+        e.noteOff(60);
+        for (int n : {48, 55, 64})
+            e.noteOff(n);
+        run(e, 44100);
+        CHECK(e.voicesSounding() > 0 && e.keyDown(60) == 1, "arp: a shared note dropped (%d voices)", e.voicesSounding());
+        e.noteOff(60);
+        run(e, 44100);
+        CHECK(e.voicesSounding() == 0, "arp: %d voices after the shared note", e.voicesSounding());
         /* the arp with UNISON: each note a stack */
         p.layer[0][L_UNISON] = 1;
         p.layer[0][L_UNI_MODE] = 4;
@@ -308,7 +327,7 @@ int main()
     {
         Engine e;
         e.prepare(44100.0);
-        Program p = FACTORY[0];
+        Program p = LEGACY[LEGACY_OLD + 0];
         p.prog[G_LAYER_MODE] = LM_STACK;
         e.setProgram(p);
         chord(e, true);
@@ -327,7 +346,7 @@ int main()
     {
         Engine e;
         e.prepare(48000.0);
-        Program p = FACTORY[0];
+        Program p = LEGACY[LEGACY_OLD + 0];
         p.prog[G_LAYER_MODE] = LM_STACK;
         p.layer[0][L_FX_ON] = p.layer[1][L_FX_ON] = 1;
         p.layer[0][L_FX_TYPE] = FX_REVERB;
@@ -390,6 +409,190 @@ int main()
             Stats a = run(e, 48000);
             CHECK(!a.nan && a.peak < 4.0f && a.rms > 0.001f, "rev2 syx: plays (peak %.2f rms %.4f)", a.peak, a.rms);
         }
+    }
+    /* the amp envelope's RELEASE all the way up: the note still sounds a second after the key (a release cut short
+       was a bug in SUPER GEMEIN - this keeps it from coming back) */
+    {
+        Engine e;
+        e.prepare(44100.0);
+        Program p;
+        programInit(p);
+        p.layer[0][L_ASUS] = 127;
+        p.layer[0][L_AREL] = 127;
+        e.setProgram(p);
+        run(e, 4410);
+        e.noteOn(60, 0.8f);
+        run(e, 22050);
+        e.noteOff(60);
+        run(e, 44100);                                   /* one second after the key */
+        Stats a = run(e, 4410);
+        std::printf("  release max: rms %.4f a second after the key\n", a.rms);
+        CHECK(a.rms > 0.001, "amp RELEASE at max: silent a second after the key (%.5f)", a.rms);
+    }
+    /* a patch change while keys are held: letting go ends every note (a bug SCH1T had - Phillix, Discord) */
+    {
+        Engine e;
+        e.prepare(48000.0);
+        std::vector<float> bl(256), br(256);
+        auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
+        const int N = NFACTORY;
+        for (int k = 0; k < N; k++) {
+            e.setProgram(FACTORY[k]);
+            e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
+            go(4800);
+            e.setProgram(FACTORY[(k + 1) % N]);
+            go(2400);
+            e.noteOff(60); e.noteOff(64);
+            go(48000 * 12);
+            CHECK(e.voicesSounding() == 0, "patch %d -> %d while keys are held: %d voices still sound", k, (k + 1) % N, e.voicesSounding());
+        }
+    }
+    /* crackle and NaN check (as pluginval does): every parameter at random, programs and automation; a NaN fails, the
+       clipped samples and the biggest jump from one sample to the next are reported (a jump = a click) */
+    {
+        uint32_t seed = 0x1234567u;
+        auto rnd = [&seed](int lo, int hi) { seed = seed * 1664525u + 1013904223u; return lo + (int)((seed >> 8) % (uint32_t)(hi - lo + 1)); };
+        long clipped = 0, total = 0;
+        float worstJump = 0.0f;
+        int nanAt = -1, worstAt = -1;
+        std::vector<float> L(64), R(64);
+        for (int it = 0; it < 160; it++) {
+            Engine e;
+            e.prepare(48000.0);
+            Program p = FACTORY[it % NFACTORY];
+            if (it >= 40) {                       /* past the factory sounds: everything at random */
+                for (int l = 0; l < 2; l++)
+                    for (int k = 0; k < NLAYER; k++)
+                        p.layer[l][k] = (int16_t)rnd(LAYER[k].lo, LAYER[k].hi);
+                for (int k = 0; k < NPROGRAM; k++)
+                    p.prog[k] = (int16_t)rnd(PROGRAM[k].lo, PROGRAM[k].hi);
+            }
+            e.setProgram(p);
+            e.host(false, 0.0, 120.0, false);
+            e.noteOn(48, 0.9f); e.noteOn(55, 0.9f); e.noteOn(60, 0.9f); e.noteOn(64, 0.9f);
+            float prevL = 0.0f, prevR = 0.0f;
+            for (int b = 0; b < 48000 / 64; b++) {            /* a second, a knob moved every block */
+                if (b > 100 && (b % 4) == 0) {
+                    int k = rnd(0, NLAYER - 1);
+                    e.setParam(0, k, rnd(LAYER[k].lo, LAYER[k].hi));
+                }
+                e.render(L.data(), R.data(), 64);
+                for (int i = 0; i < 64; i++) {
+                    if (!std::isfinite(L[i]) || !std::isfinite(R[i])) { if (nanAt < 0) nanAt = it; continue; }
+                    total++;
+                    if (std::fabs(L[i]) > 1.0f || std::fabs(R[i]) > 1.0f) clipped++;
+                    float j = std::max(std::fabs(L[i] - prevL), std::fabs(R[i] - prevR));
+                    if (b > 2 && j > worstJump) { worstJump = j; worstAt = it; }
+                    prevL = L[i]; prevR = R[i];
+                }
+            }
+        }
+        std::printf("  fuzz: %.4f %% of samples clipped, biggest jump %.3f (run %d)\n", 100.0 * (double)clipped / (double)std::max(1L, total), worstJump, worstAt);
+        CHECK(nanAt < 0, "fuzz: NaN or infinity (run %d)", nanAt);
+    }
+    /* clicks: a switch while a chord sounds (a wave, the effect on/off, its type, a cutoff jump). Measured as the
+       hiss of the change (the 2nd difference's energy in 1.3 ms windows) in its first 15 ms against the new sound's
+       usual (its median over 30..80 ms after) - a click stands out as a burst */
+    {
+        struct Ev { const char *what; int p, from, to; };
+        const Ev evs[] = {
+            {"DIST FX", L_FX_TYPE, FX_CHORUS, FX_DISTORTION},
+            {"OSC1 SHAPE", L_O1_SHAPE, 0, 2}, {"FX ON", L_FX_ON, 0, 1}, {"FX OFF", L_FX_ON, 1, 0},
+                          {"FX TYPE", L_FX_TYPE, 0, 9}, {"CUTOFF jump", L_CUTOFF, 140, 70}};
+        float worst = 0.0f;
+        const char *worstWhat = "";
+        for (const auto &ev : evs) {
+            Engine e;
+            e.prepare(48000.0);
+            Program p = LEGACY[LEGACY_OLD + 0];
+            p.layer[0][ev.p] = (int16_t)ev.from;
+            if (ev.p == L_FX_TYPE) p.layer[0][L_FX_ON] = 1;
+            if (ev.p == L_FX_ON || ev.p == L_FX_TYPE) p.layer[0][L_FX_MIX] = 90;
+            e.setProgram(p);
+            e.host(false, 0.0, 120.0, false);
+            e.noteOn(48, 0.9f); e.noteOn(55, 0.9f); e.noteOn(60, 0.9f);
+            std::vector<float> L(48000), R(48000), d;
+            const int W = 64;
+            auto hf = [&](int w) { double s = 0; for (int i = w * W + 2; i < (w + 1) * W; i++) { float a = L[i] - 2 * L[i - 1] + L[i - 2], b = R[i] - 2 * R[i - 1] + R[i - 2]; s += a * a + b * b; } return s; };
+            e.render(L.data(), R.data(), 24000);                     /* half a second in: the sound before */
+            std::vector<double> before;
+            for (int w = 19200 / W; w < 24000 / W; w++) before.push_back(hf(w));
+            std::nth_element(before.begin(), before.begin() + before.size() / 2, before.end());
+            e.setParam(0, ev.p, ev.to);
+            e.render(L.data(), R.data(), 4800);                      /* 100 ms after the switch */
+            double burst = 0;
+            for (int w = 0; w < 720 / W + 1; w++) burst = std::max(burst, hf(w));
+            std::vector<double> later;
+            for (int w = 1440 / W; w < 3840 / W; w++) later.push_back(hf(w));
+            std::nth_element(later.begin(), later.begin() + later.size() / 2, later.end());
+            double usual = std::max(later[later.size() / 2], before[before.size() / 2]) + 1e-9;   /* (the brighter of the two: a glide from one to the other is no click) */
+            float ratio = (float)(burst / usual);
+            std::printf("  click %-12s %.1f x\n", ev.what, ratio);
+            if (ratio > worst) { worst = ratio; worstWhat = ev.what; }
+        }
+        std::printf("  clicks: worst %s %.1f x the sound's usual hiss\n", worstWhat, worst);
+        CHECK(worst < 20.0f, "a click: %s, %.1f x the sound's usual hiss", worstWhat, worst);
+    }
+    /* MPE: a note's own bend and slide (on its channel) move that note only; another channel leaves it alone; with
+       MPE off a bend on any channel moves every note, as before */
+    {
+        auto render = [&](bool mpe, int bendCh, int slideCh) {
+            Engine e;
+            e.prepare(48000.0); e.setProgram(LEGACY[LEGACY_OLD + 0]); e.host(false, 0.0, 120.0, false);
+            e.setMpe(mpe);
+            e.noteChannel(3);
+            e.noteOn(60, 0.8f);
+            e.noteChannel(0);
+            if (bendCh) e.mpeBend(bendCh, 0.5f);
+            if (slideCh) e.mpeSlide(slideCh, 1.0f);
+            std::vector<float> L(24000), R(24000);
+            for (int i = 0; i < 24000; i += 256) e.render(L.data() + i, R.data() + i, std::min(256, 24000 - i));
+            return L;
+        };
+        auto diff = [](const std::vector<float> &a, const std::vector<float> &b) {
+            double d = 0;
+            for (size_t i = 0; i < a.size(); i++) d += std::fabs((double)a[i] - b[i]);
+            return d;
+        };
+        auto plain = render(true, 0, 0);
+        double other = diff(plain, render(true, 2, 0)) + diff(plain, render(true, 0, 2));
+        double own = diff(plain, render(true, 3, 0)), slide = diff(plain, render(true, 0, 3));
+        double off = diff(render(false, 0, 0), render(false, 2, 0));
+        std::printf("  MPE: own bend %.2f, own slide %.2f, other channel %.6f, MPE off %.2f\n", own, slide, other, off);
+        CHECK(other < 1e-6, "MPE: bend/slide on another channel moved the note (%.6f)", other);
+        CHECK(own > 1.0, "MPE: the note's own bend did nothing (%.3f)", own);
+        CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
+        CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
+    }
+    /* the hardware link: every factory program into a Rev2's bytes and back is the same program (the cutoff within
+     * one of its steps: the Rev2 counts semitones); over a Rev2's own bytes nothing REEVES does not change moves */
+    {
+        int bad = 0;
+        for (int i = 0; i < NFACTORY; i++) {
+            Program back;
+            CHECK(rv::rev2FromRaw(rv::rev2ToRaw(FACTORY[i]), back), "hw: no program from the bytes");
+            for (int l = 0; l < 2; l++)
+                for (int q = 0; q < NLAYER; q++) {
+                    if (q == L_SEQ_ON)
+                        continue;
+                    int a = FACTORY[i].layer[l][q], b = back.layer[l][q];
+                    if (std::abs(a - b) > (q == L_CUTOFF ? 1 : 0) && bad++ < 8)
+                        std::printf("  hw: %s layer %d param %d: %d -> %d\n", FACTORY[i].name, l, q, a, b);
+                }
+        }
+        CHECK(bad == 0, "hw: %d values changed on the way to the Rev2 and back", bad);
+        /* over kept bytes: an unknown byte survives, a changed knob is the only byte that moves */
+        std::vector<uint8_t> kept = rv::rev2ToRaw(LEGACY[LEGACY_OLD + 3]);
+        kept[125] = 77;                                     /* (a byte REEVES does not read) */
+        Program p;
+        rv::rev2FromRaw(kept, p);
+        CHECK(rv::rev2ToRaw(p, &kept) == kept, "hw: the same sound sent back changed bytes");
+        p.layer[0][L_RESO] = (int16_t)(p.layer[0][L_RESO] == 10 ? 11 : 10);
+        auto moved = rv::rev2ToRaw(p, &kept);
+        int changed = 0;
+        for (size_t k = 0; k < kept.size(); k++)
+            changed += moved[k] != kept[k];
+        CHECK(changed == 1 && moved[23] == (uint8_t)p.layer[0][L_RESO], "hw: one knob moved %d bytes", changed);
     }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
