@@ -74,6 +74,7 @@ public:
     juce::MidiMessageCollector uiMidi;          /* the editor's wheels */
     std::atomic<float> uiScale{0.9f};
     std::atomic<bool> mpeOn{false};              /* MPE: each note its own bend, pressure and slide (saved with the project) */
+    int mpeHeld[17] = {}, mpeRpn[17][2] = {};   /* (MPE detection) */
     std::atomic<bool> uiScaleSet{false};         /* (a size chosen: else the window opens as large as the screen allows) */
     std::atomic<int> editLayer{0};              /* EDIT LAYER B: the panel shows layer B */
 
