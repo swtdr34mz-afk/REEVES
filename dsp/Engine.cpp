@@ -159,6 +159,7 @@ void Engine::prepare(double sampleRate)
         L_[l].dcL = L_[l].dcR = L_[l].dcxL = L_[l].dcxR = 0.0f;
     }
     dcR = 1.0f - 2.0f * PI * 8.0f / sr;
+    aout.prepare(sr);
     for (float &c : ctl)
         c = 0.0f;
     gpos = CH;
@@ -697,6 +698,7 @@ void Engine::allOff()
 }
 void Engine::panic()
 {
+    aout.reset();
     allOff();
     for (auto &v : V) {
         for (auto &e : v.e) {
@@ -1292,20 +1294,21 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     modulate(v, ly, src);
     const float *d = v.dst;
 
-    /* OSC SLOP: each oscillator's slow wander */
+    /* OSC SLOP: each oscillator's slow wander - as on OBERBUERGERMEISTER: a new aim every 1.5 to 4 s, followed over
+       about a second (never a jitter: two oscillators jittering together wobble), and a trace of it always there, as in
+       any analogue VCO (0.4 cents); SLOP widens it */
     float slop = clampf((float)P[L_SLOP] + d[MD_SLOP], 0.0f, 127.0f) / 127.0f;
-    if (slop > 0.0f) {
+    {
         if (--v.drn <= 0) {
-            v.dt1 = rndF(v.seed) * 14.0f * slop;
-            v.dt2 = rndF(v.seed) * 14.0f * slop;
-            v.drn = (int)((0.2f + 0.4f * (float)(rndU(v.seed) & 1023u) / 1023.0f) / dt);
+            v.dt1 = rndF(v.seed);
+            v.dt2 = rndF(v.seed);
+            v.drn = (int)((1.5f + 2.5f * (float)(rndU(v.seed) & 1023u) / 1023.0f) / dt);
         }
-        float kd = 1.0f - std::exp(-dt / 0.25f);
+        float kd = 1.0f - std::exp(-dt / 1.2f);
         v.dr1 += (v.dt1 - v.dr1) * kd;
         v.dr2 += (v.dt2 - v.dr2) * kd;
-    } else {
-        v.dr1 = v.dr2 = 0.0f;
     }
+    const float wand = 0.4f + 14.0f * slop;
     /* glide */
     if (v.gr1 > 0.0f) {
         float st = v.gr1 * dt;
@@ -1319,8 +1322,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.p2 = v.t2;
     float bendS = ctl[0] * (float)P[L_PB_RANGE] + (mpeOwn ? v.mbend * 48.0f : 0.0f);
     float k1 = P[L_O1_KEY] ? v.p1 : 60.0f, k2 = P[L_O2_KEY] ? v.p2 : 60.0f;
-    float n1 = k1 + (float)(P[L_O1_FREQ] - 36) + P[L_O1_FINE] * 0.01f + (v.dr1 + v.uniDet + v.vcmC1) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
-    float n2 = k2 + (float)(P[L_O2_FREQ] - 36) + P[L_O2_FINE] * 0.01f + (v.dr2 - v.uniDet * 0.7f + v.vcmC2) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
+    float n1 = k1 + (float)(P[L_O1_FREQ] - 36) + P[L_O1_FINE] * 0.01f + (v.dr1 * wand + v.uniDet + v.vcmC1) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
+    float n2 = k2 + (float)(P[L_O2_FREQ] - 36) + P[L_O2_FINE] * 0.01f + (v.dr2 * wand - v.uniDet * 0.7f + v.vcmC2) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
     float inc1 = minf(hzOf(n1) * isr, 0.45f), inc2 = minf(hzOf(n2) * isr, 0.45f);
     Wave w1, w2;
     w1.set(P[L_O1_SHAPE], ((float)P[L_O1_SHMOD] + (d[MD_OSC1_SHAPE] + d[MD_OSC_SHAPE]) * (99.0f / 127.0f)) / 99.0f);
@@ -1405,6 +1408,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
      * when driven hard; part of the bass the resonance takes given back), or the 2-pole (a state variable, its band
      * saturating) */
     auto f4 = [&v](float x, float g, float k) {
+        x = swtdout::hotMix(x);                  /* (the mixer runs hot, a little lopsided: the analogue weight - here,
+                                                    at the filter's rate, so its harmonics never fold back) */
         float fb = 0.5f * (v.f[3] + v.ffb);
         v.ffb = v.f[3];
         float u = sat(x - 4.0f * k * fb);
@@ -1415,6 +1420,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         return v.f[3];
     };
     auto f2 = [&v](float x, float g, float kd) {
+        x = swtdout::hotMix(x);
         float a1 = 1.0f / (1.0f + g * (g + kd)), a2 = g * a1;
         float v3 = sat(x) - v.f[1], v1 = a1 * v.f[0] + a2 * v3, v2 = v.f[1] + g * v1;
         v.f[0] = softT(2.0f * v1 - v.f[0]);
@@ -1639,19 +1645,13 @@ void Engine::chunk()
         ly.fx.process(bufL[l], bufR[l], CH);
         ly.lastOut = 0.5f * (bufL[l][CH - 1] + bufR[l][CH - 1]);
     }
-    /* a safety at the output: untouched up to -2 dB, then rounded off below full scale, so a big chord with the filter
-     * wide open never clips the host's or the interface's output (which crackles) */
-    auto safe = [](float x) {
-        float a = std::fabs(x);
-        if (a <= 0.8f)
-            return x;
-        float y = 0.8f + 0.2f * std::tanh((a - 0.8f) * 5.0f);
-        return x < 0.0f ? -y : y;
-    };
+    /* the output stage (AnalogOut.h, as OBERBUERGERMEISTER's): a little low weight, highs guarded, a limiter that rides
+       the gain - a big chord comes out quieter, never distorted */
     for (int s = 0; s < CH; s++) {
-        outL[s] = safe(bufL[0][s] + bufL[1][s]);
-        outR[s] = safe(bufR[0][s] + bufR[1][s]);
+        outL[s] = bufL[0][s] + bufL[1][s];
+        outR[s] = bufR[0][s] + bufR[1][s];
     }
+    aout.process(outL, outR, CH);
 }
 
 void Engine::render(float *L, float *R, int n)

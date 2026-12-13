@@ -23,6 +23,7 @@
 #include "Fx.h"
 #include "Params.h"
 #include "swtd_vcm.h"
+#include "AnalogOut.h"
 #include <atomic>
 
 namespace rv
@@ -187,6 +188,7 @@ private:
     float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};
     float ctl[6] = {};                           /* the same, gliding (chunk) */
     float dcR = 0.999f;
+    swtdout::AnalogOut aout;                 /* the output stage (warmth, high guard, limiter) */
     bool susOn = false, holdOn = false;
     bool hostPlaying = false, hostSync = true;
     double hostPpq = 0.0, hostBpm = 120.0;
