@@ -7,8 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- Sound: more analogue across the board - the oscillators now drift slowly like real VCOs (a gentle wander every few seconds instead of a fast wobble), the mixer runs hot with a touch of even harmonics, and a new output stage keeps big chords clean: a limiter rides the level instead of clipping, a little low-end weight, and shrill highs are tamed. Your patches keep their own character.
-- VCM (voice cards) now on by default (60 %), so every voice has its own small character, as on the analogue original.
+- Sound: more analogue across the board - the oscillators now drift slowly like real VCOs (a gentle wander every few seconds instead of a fast wobble), the mixer runs hot with a touch of even harmonics, and a new output stage keeps big chords clean: a limiter rides the level instead of clipping, a little low-end weight, and shrill highs are tamed. Your patches keep their own character. <!-- no-announce -->
+- VCM (voice cards) now on by default (60 %), so every voice has its own small character, as on the analogue original. <!-- no-announce -->
 
 ## 1.10.13
 - MIDI Learn in the plugin itself: right click on a control, "MIDI Learn", move a knob on your controller - works in every DAW (Ableton too) and the Standalone; "Forget MIDI" removes it; saved with the project <!-- no-announce -->
