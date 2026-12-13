@@ -105,9 +105,6 @@ public:
         updateHostDisplay(ChangeDetails().withProgramChanged(true));
     }
     int writeProgram(const juce::String &name);
-    /* a Rev2's SysEx file (.syx): each program in it kept as one of the user's, in a folder named after the file;
-     * the number of programs (0: none in it) */
-    int importRev2(const juce::File &syx);
     rv::Program currentProgram() const;         /* the sound as it is now, whole */
     bool compare = false;                       /* COMPARE: the stored program heard, the edit kept aside */
     void setCompare(bool on);

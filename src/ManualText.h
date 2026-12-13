@@ -70,7 +70,6 @@ static const swtd::ManLine kManual[] = {
     { 'H', "Envelopes in one picture", "" },
     { 'P', "A sound's life after you press a key: Attack (how fast it starts), Decay (how fast it falls), Sustain (the level while you hold the key), Release (how long it fades after you let go).", "" },
     { 'H', "Extras", "" },
-    { 'R', "Rev2 SysEx", "Click the display: Import Rev2 SysEx file. Your Rev2's programs become yours here." },
     { 'R', "Section zoom", "Click a section's name: it fills the window. Esc goes back." },
     { 'R', "Any size", "Drag the window's corner. The size is remembered." },
     { 'R', "PHONE", "Switch it on, scan the QR code (same Wi-Fi): your phone becomes a remote. Nothing to install. EDIT on the phone builds your own page." },
