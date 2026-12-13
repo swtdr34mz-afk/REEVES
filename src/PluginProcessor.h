@@ -10,14 +10,17 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "Engine.h"
+#include "SwtdMidiLearn.h"
 #include "LowSplit.h"
 #include "Presets.h"
 #include "SwtdRemote.h"
 #include "SwtdHw.h"
 
-class ReevesProcessor : public juce::AudioProcessor
+class ReevesProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost
 {
 public:
+    swtd::MidiLearn midiLearn;                   /* the plugin's own MIDI learn (saved with the project) */
+    swtd::MidiLearn &getMidiLearn() override { return midiLearn; }
     ReevesProcessor();
     ~ReevesProcessor() override = default;
 
