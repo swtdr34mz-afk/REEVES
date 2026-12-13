@@ -1336,9 +1336,12 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     /* the knobs themselves eased over about 20 ms: a phone, a controller or a host's automation sends them in steps
      * (the phone page every 35 ms and more), and a filter jumping several semitones at once crackles */
     {
-        float ka = v.smOk ? 1.0f - std::exp(-(float)CH / (0.02f * sr)) : 1.0f;
-        v.kCut += ((float)P[L_CUTOFF] - v.kCut) * ka;
-        v.kRes += ((float)P[L_RESO] - v.kRes) * ka;
+        float ka = v.smOk ? 1.0f - std::exp(-(float)CH / (0.012f * sr)) : 1.0f;   /* (two stages of 12 ms: no stairs, even from
+                                                                                  a host's large blocks) */
+        v.kCut1 += ((float)P[L_CUTOFF] - v.kCut1) * ka;
+        v.kRes1 += ((float)P[L_RESO] - v.kRes1) * ka;
+        v.kCut += (v.kCut1 - v.kCut) * ka;
+        v.kRes += (v.kRes1 - v.kRes) * ka;
     }
     float cutU = v.kCut + d[MD_CUTOFF] * (164.0f / 127.0f) + v.vel * (float)P[L_FVEL] * 0.6f + (mpeOwn ? v.mslide * 80.0f : 0.0f);
     float oct0 = cutU * (10.0f / 164.0f) + ((float)P[L_KEYAMT] / 64.0f) * (v.p1 - 60.0f) / 12.0f + v.vcmCut;
