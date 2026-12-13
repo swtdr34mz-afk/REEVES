@@ -347,33 +347,6 @@ void ReevesProcessor::loadUserPrograms()
         load(e.file, e.category);
 }
 
-int ReevesProcessor::importRev2(const juce::File &syx)
-{
-    juce::MemoryBlock mb;
-    if (!syx.loadFileAsData(mb) || mb.getSize() == 0)
-        return 0;
-    auto found = rev2ReadSyx((const uint8_t *)mb.getData(), mb.getSize());
-    if (found.empty())
-        return 0;
-    auto dir = programFolder().getChildFile(juce::File::createLegalFileName(syx.getFileNameWithoutExtension()));
-    dir.createDirectory();
-    int n = 0, k = 0;
-    for (auto &r : found) {
-        /* the file named after its place on the Rev2 (bank 1-4, program 0-127), so the bank keeps its order */
-        juce::String at = r.bank >= 0 ? juce::String(r.bank + 1) + "-" + juce::String(r.number).paddedLeft('0', 3)
-                                      : "E-" + juce::String(k).paddedLeft('0', 3);
-        k++;
-        juce::XmlElement xml("REEVESPROGRAM");
-        programToXml(r.program, xml);
-        auto f = dir.getChildFile(juce::File::createLegalFileName(at + " " + juce::String(r.program.name)) + ".reeves");
-        if (xml.writeTo(f))
-            n++;
-    }
-    loadUserPrograms();
-    updateHostDisplay(ChangeDetails().withProgramChanged(true));
-    return n;
-}
-
 int ReevesProcessor::writeProgram(const juce::String &name)
 {
     auto clean = name.trim().substring(0, NAME_LEN - 1);
