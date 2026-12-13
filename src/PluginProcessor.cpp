@@ -395,6 +395,9 @@ void ReevesProcessor::prepareToPlay(double sampleRate, int)
 
 void ReevesProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    /* a learned CC comes first (the fixed CCs below skip it); an MPE note's own CCs stay the note's */
+    if (midiLearn.handle(m, *this, mpeOn && m.getChannel() >= 2))
+        return;
     const int ch = m.getChannel();
     /* MPE switches itself on: the controller's MPE message (RPN 6 on channel 1), or notes held on two member
        channels (2..16) at once */
@@ -609,6 +612,7 @@ void ReevesProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
     state.setProperty("editLayer", editLayer.load(), nullptr);
+    midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     auto *pg = xml->createNewChildElement("REEVESPROGRAM");
     programToXml(currentProgram(), *pg);
@@ -632,6 +636,7 @@ void ReevesProcessor::setStateInformation(const void *data, int sizeInBytes)
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);
     editLayer = (int)state.getProperty("editLayer", 0);
+    midiLearn.load(state, *this);
     apvts.replaceState(state);
     if (hasProg) {
         /* the parameters came with the state; the sequences, chords and name with the program */
