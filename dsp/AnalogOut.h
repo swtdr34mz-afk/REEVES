@@ -60,15 +60,29 @@ struct AnalogOut
         std::memset(hfLP, 0, sizeof hfLP);
         limG = 1.0f;
     }
-    void process(float *L, float *R, int n)
+    /* true once after a sample that was not a number: the caller resets its voices, filters and effects too */
+    bool tookNaN()
+    {
+        const bool t = tripped;
+        tripped = false;
+        return t;
+    }
+    bool tripped = false;
+    /* warm: false where the synth has its own warmth stage earlier (only the guard and the limiter then) */
+    void process(float *L, float *R, int n, bool warm = true)
     {
         for (int i = 0; i < n; i++) {
-            warmL += (L[i] - warmL) * warmK;
-            warmR += (R[i] - warmR) * warmK;
-            float l = knee(L[i] + 0.22f * warmL, 0.9f, 1.3f), r = knee(R[i] + 0.22f * warmR, 0.9f, 1.3f);
+            float l = L[i], r = R[i];
+            if (warm) {
+                warmL += (l - warmL) * warmK;
+                warmR += (r - warmR) * warmK;
+                l = knee(l + 0.22f * warmL, 0.9f, 1.3f);
+                r = knee(r + 0.22f * warmR, 0.9f, 1.3f);
+            }
             if (!std::isfinite(l) || !std::isfinite(r)) {
                 reset();
                 l = r = 0.0f;
+                tripped = true;   /* (the synth resets what fed it: tookNaN()) */
             }
             /* (the lows: three one-poles at 6 kHz, 18 dB an octave; the highs what is left) */
             float lo[2] = {l, r};
