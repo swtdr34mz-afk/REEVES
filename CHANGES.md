@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.14
 - Sound: more analogue across the board - the oscillators now drift slowly like real VCOs (a gentle wander every few seconds instead of a fast wobble), the mixer runs hot with a touch of even harmonics, and a new output stage keeps big chords clean: a limiter rides the level instead of clipping, a little low-end weight, and shrill highs are tamed. Your patches keep their own character. <!-- no-announce -->
 - VCM (voice cards) now on by default (60 %), so every voice has its own small character, as on the analogue original. <!-- no-announce -->
 
