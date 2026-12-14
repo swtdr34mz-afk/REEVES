@@ -174,10 +174,8 @@ public:
     }
     void clear()
     {
-        for (auto &b : dl)
-            std::fill(b.begin(), b.end(), 0.0f);
-        for (auto &b : md)
-            std::fill(b.begin(), b.end(), 0.0f);
+        /* the delay lines: no loop over them (MBs at high rates, mid-audio) - what was there is just not read */
+        dlFill = mdFill = 0;
         hall.clear();
         std::memset(ph6, 0, sizeof ph6);
         std::memset(bbdLp, 0, sizeof bbdLp);
@@ -282,7 +280,7 @@ private:
 
     std::vector<float> dl[2], md[2];
     Hall hall;
-    int dlN = 1, dlW = 0, mdN = 1, mdW = 0;
+    int dlN = 1, dlW = 0, mdN = 1, mdW = 0, dlFill = 0, mdFill = 0;   /* fill: samples written since the last clear */
     float lfoPh = 0.0f, ph6[2][6] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f;
     float hpS1[2] = {}, hpS2[2] = {}, dsLp[2] = {}, ringPh = 0.0f;
     uint32_t seed = 0x13579BDFu;
@@ -295,6 +293,9 @@ private:
     }
     inline float rd(const std::vector<float> &b, int N, int w, float d) const   /* d samples back, interpolated */
     {
+        const int fill = (&b == &dl[0] || &b == &dl[1]) ? dlFill : mdFill;
+        if (d + 1.0f > (float)fill)
+            return 0.0f;                                         /* (older than the last clear: silence) */
         float p = (float)w - d;
         while (p < 0.0f)
             p += (float)N;
@@ -371,6 +372,8 @@ private:
                 }
             }
             dlW = (dlW + 1) & (dlN - 1);
+            if (dlFill < dlN)
+                dlFill++;
             break;
         }
         case FX_CHORUS:
@@ -417,6 +420,8 @@ private:
                 yr = b;
             }
             mdW = (mdW + 1) & (mdN - 1);
+            if (mdFill < mdN)
+                mdFill++;
             break;
         }
         case FX_PHASER_HI:
