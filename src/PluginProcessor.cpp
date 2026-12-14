@@ -178,7 +178,6 @@ void ReevesProcessor::applyProgram(const Program &p0, bool toHost)
         pending = p;
         live = p;
     }
-    pendingSet.store(true);
     if (toHost) {
         for (int l = 0; l < 2; l++)
             for (int i = 0; i < NLAYER; i++) {
@@ -189,6 +188,8 @@ void ReevesProcessor::applyProgram(const Program &p0, bool toHost)
             if (i != G_EDIT_B)
                 pparam[i]->setValueNotifyingHost(pparam[i]->convertTo0to1((float)p.prog[i]));
     }
+    /* (the parameters first, the flag last: no block takes the new program with the old values) */
+    pendingSet.store(true);
 }
 
 void ReevesProcessor::setCurrentProgram(int index)
@@ -256,6 +257,7 @@ void ReevesProcessor::setCompare(bool on)
     if (on) {
         editKept = currentProgram();
         compare = true;
+        program = juce::jlimit(0, juce::jmax(0, programCount() - 1), program);   /* (a user program gone: no read outside) */
         applyProgram(program < NFACTORY ? FACTORY[program] : userPrograms[(size_t)(program - NFACTORY)], true);
     } else {
         compare = false;
@@ -391,6 +393,7 @@ void ReevesProcessor::prepareToPlay(double sampleRate, int)
     started = false;
     sentVoices = -1;
     lastGain = -1.0f;
+    std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
 
 void ReevesProcessor::handleMidi(const juce::MidiMessage &m)
@@ -439,10 +442,12 @@ void ReevesProcessor::handleMidi(const juce::MidiMessage &m)
         case 11: engine.expression(v); break;
         case 120:
             engine.panic();
+            std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
             lowSplit.forget(true);
             break;
         case 123:
             engine.allOff();
+            std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
             lowSplit.forget(false);
             break;
         case 121:
@@ -455,6 +460,7 @@ void ReevesProcessor::handleMidi(const juce::MidiMessage &m)
         }
     } else if (m.isAllNotesOff() || m.isAllSoundOff()) {
         engine.allOff();
+        std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
         lowSplit.forget(false);
     }
 }
@@ -468,17 +474,25 @@ void ReevesProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
     /* a whole program (a program change, a project): its sequences and chords, then the parameters below */
     if (pendingSet.exchange(false)) {
         Program p;
+        bool got = false;
         {
-            juce::SpinLock::ScopedLockType lock(progLock);
-            p = pending;
+            juce::SpinLock::ScopedTryLockType lock(progLock);   /* (never wait for the message thread here) */
+            if (lock.isLocked()) {
+                p = pending;
+                got = true;
+            }
         }
-        engine.setProgram(p);
-        for (int l = 0; l < 2; l++)
-            for (int i = 0; i < NLAYER; i++)
-                sentL[l][i] = p.layer[l][i];
-        for (int i = 0; i < NPROGRAM; i++)
-            sentP[i] = p.prog[i];
-        started = true;
+        if (!got)
+            pendingSet.store(true);                              /* busy: the next block */
+        else {
+            engine.setProgram(p);
+            for (int l = 0; l < 2; l++)
+                for (int i = 0; i < NLAYER; i++)
+                    sentL[l][i] = p.layer[l][i];
+            for (int i = 0; i < NPROGRAM; i++)
+                sentP[i] = p.prog[i];
+            started = true;
+        }
     }
     /* the parameters, when they change */
     for (int l = 0; l < 2; l++)
@@ -525,6 +539,7 @@ void ReevesProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
             case C_GSTEP: engine.setGatedStep(c.layer, c.a, c.b, c.v); break;
             case C_PANIC:
                 engine.panic();
+                std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
                 lowSplit.forget(true);
                 break;
             default: break;
@@ -608,6 +623,7 @@ void ReevesProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
     auto state = apvts.copyState();
     state.setProperty("program", program, nullptr);
+    state.setProperty("programName", getProgramName(program), nullptr);   /* (found by name if the list changed) */
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
@@ -632,6 +648,17 @@ void ReevesProcessor::setStateInformation(const void *data, int sizeInBytes)
     }
     auto state = juce::ValueTree::fromXml(*xml);
     program = (int)state.getProperty("program", 0);
+    if (state.hasProperty("programName")) {   /* (a preset added or removed keeps the right one) */
+        const auto want = state.getProperty("programName").toString();
+        if (getProgramName(program) != want)
+            for (int i = 0; i < programCount(); i++)
+                if (getProgramName(i) == want) {
+                    program = i;
+                    break;
+                }
+    }
+    state.removeProperty("programName", nullptr);
+    program = juce::jlimit(0, juce::jmax(0, programCount() - 1), program);   /* (never past the list: COMPARE reads it) */
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);
