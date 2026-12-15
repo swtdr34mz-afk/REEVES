@@ -1796,6 +1796,7 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     help.withManual(kManual, juce::String::fromUTF8("REEVES"));
     addAndMakeVisible(help);
+    help.kofiNear(0.0f, 1.25f);   // the Ko-fi button's own place (it touched the panel beside the ?)
     help.withZoom();
     help.onChange = [this] { zoom.setSections(swtd::HelpSettings::zoom() ? ReevesPanel::zoomSections() : std::vector<szoom::Section>()); };
     placeHelp();
