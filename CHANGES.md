@@ -10,6 +10,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPC: a fresh picture of the OSC page for the catalog. <!-- no-announce -->
 
 ## 1.10.18
 - Fix: FX could stay silent after picking another effect while FX was off; it now switches right away
