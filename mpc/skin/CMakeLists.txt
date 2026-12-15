@@ -29,7 +29,7 @@ juce_add_binary_data(ReevesSkinData SOURCES
     ${R}/fonts/FiraSans-ExtraBold.ttf
     ${R}/fonts/AnonymousPro-Bold.ttf
     ${R}/res/swtdr34mz-tag.png)
-target_sources(reeves_skin_render PRIVATE render_skin.cpp ${R}/src/ui/Look.cpp ${R}/dsp/Params.cpp)
+target_sources(reeves_skin_render PRIVATE render_skin.cpp ${R}/src/ui/Look.cpp ${R}/src/ui/Render.cpp ${R}/dsp/Params.cpp)
 target_include_directories(reeves_skin_render PRIVATE ${R}/dsp ${R}/src)
 target_compile_definitions(reeves_skin_render PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_ALSA=0 JUCE_JACK=0 JUCE_DISPLAY_SPLASH_SCREEN=0 JUCE_REPORT_APP_USAGE=0
