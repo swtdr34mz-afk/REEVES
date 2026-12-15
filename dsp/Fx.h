@@ -217,6 +217,10 @@ public:
         for (int i = 0; i < n; i++) {
             /* a new type or off: out, then the new one in */
             bool wantRun = wantOn;
+            if (wantType != type && xf <= 0.0f) {                   /* silent (off, or faded out): take the new type now */
+                type = wantType;
+                clearState();
+            }
             if ((wantType != type || !wantRun) && xf > 0.0f) {
                 xf -= kx;
                 if (xf <= 0.0f) {

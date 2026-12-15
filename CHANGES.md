@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: FX could stay silent after picking another effect while FX was off; it now switches right away
 
 ## 1.10.17
 - Mac: the download is back (the previous version was released without it). <!-- no-announce -->
