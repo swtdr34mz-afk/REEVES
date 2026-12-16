@@ -632,6 +632,20 @@ int main()
             std::vector<float> R = L;
             f.process(L.data(), R.data(), (int)L.size());
         };
+        /* distortion: no crackle on the plateaus - a slow 5 Hz sine at full gain; where the output sits on its
+         * clipped top it must be smooth (the antiderivative's digits: a float version crackled at -39 dB) */
+        {
+            std::vector<float> L(48000);
+            for (size_t i = 0; i < L.size(); i++) L[i] = 0.5f * std::sin(2.0f * (float)M_PI * 5.0f * (float)i / sr);
+            run(FX_DISTORTION, 255, 127, L);
+            float top = 0.0f, rough = 0.0f;
+            for (size_t i = 8000; i < L.size(); i++) top = std::max(top, std::fabs(L[i]));
+            for (size_t i = 8001; i + 1 < L.size(); i++)
+                if (std::fabs(L[i]) > 0.9f * top)
+                    rough = std::max(rough, std::fabs(L[i + 1] - 2.0f * L[i] + L[i - 1]));
+            std::printf("  fx: distortion plateau roughness %.6f (top %.3f)\n", rough, top);
+            CHECK(rough < 0.0005f * top, "fx: the distortion crackles on its plateaus (%.5f)", rough);
+        }
         /* distortion: a 2777 Hz sine at full gain; the energy between the harmonics (Goertzel at their midpoints) */
         {
             std::vector<float> L(24000);

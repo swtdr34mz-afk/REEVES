@@ -484,10 +484,10 @@ private:
             break;
         }
         case FX_DISTORTION: {
-            /* "digital, with an analog character" - voiced like a good analog drive: the highs lifted before the
-             * clipper and taken down after it (the fizz kept out, the bite kept), the lows below about 120 Hz clipped
-             * less (the bass stays round), an asymmetric tube-like curve (even harmonics) computed with its
-             * antiderivative (ADAA) at four times the rate (no aliasing hash even at full gain), the DC it makes removed, then TONE */
+            /* "digital, with an analog character" - voiced like a good analog drive: the highs above about 1.2 kHz
+             * and the lows below about 120 Hz driven less (no fizz, no spiky edges, the bass stays round), an
+             * asymmetric tube-like curve (even harmonics) computed with its antiderivative (ADAA) at four times the
+             * rate (no aliasing hash even at full gain), the DC it makes removed, then TONE */
             float g = 1.0f + std::pow(sP1 / 255.0f, 1.5f) * 60.0f;
             float fc = 800.0f * std::exp2(sP2 / 127.0f * 4.3f);
             float k = 1.0f - std::exp(-2.0f * PI * fc * isr);
@@ -504,14 +504,16 @@ private:
                     osC[b][3] = -2.0f * cw / a0; osC[b][4] = (1.0f - al) / a0;
                 }
             }
-            auto lc = [](float v) { float a = std::fabs(v); return a + std::log1p(std::exp(-2.0f * a)) - 0.69314718f; };   /* log cosh */
-            auto F = [&](float v) { return lc(v + bias) - v * tb; };                                                    /* its antiderivative */
+            /* (in double: the difference of two large antiderivatives over a tiny step loses its digits in float -
+             *  that was a fine crackle at high gain, -39 dB; in double it is gone) */
+            auto lc = [](double v) { double a = std::fabs(v); return a + std::log1p(std::exp(-2.0 * a)) - 0.6931471805599453; };   /* log cosh */
+            auto F = [&](double v) { return lc(v + (double)bias) - v * (double)tb; };                                            /* its antiderivative */
             for (int c = 0; c < 2; c++) {
                 float x = c ? x1 : x0;
                 dsPre[c] += (x - dsPre[c]) * kPre;                   /* (below 1.2 kHz) */
                 dsLp[c] += (x - dsLp[c]) * kLow;                     /* (below 120 Hz) */
                 float hiPart = x - dsPre[c], low = dsLp[c];
-                float vIn = (x - low * 0.55f + hiPart * 0.6f) * g;   /* (the lows less driven, the highs lifted) */
+                float vIn = (x - low * 0.55f - hiPart * 0.55f) * g;   /* (the lows less driven, the highs too: a saw's edge stays an edge, not a spike) */
                 float y = 0.0f;
                 for (int j = 1; j <= 4; j++) {                       /* (four times the rate: the clipper's overtones
                                                                         filtered off before they can fold back) */
@@ -526,7 +528,7 @@ private:
                     }
                     float dx = v - dsX1[c];
                     if (std::fabs(dx) > 1e-4f)
-                        u = (F(v) - F(dsX1[c])) / dx;
+                        u = (float)((F(v) - F(dsX1[c])) / ((double)v - (double)dsX1[c]));
                     else
                         u = std::tanh(0.5f * (v + dsX1[c]) + bias) - tb;
                     dsX1[c] = v;
