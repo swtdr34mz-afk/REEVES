@@ -1258,7 +1258,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     {
         const int vi = (int)(&v - V);
         const swtd_vcm_card_t &a = ly.vcm[vi * 2], &b = ly.vcm[vi * 2 + 1];
-        v.vcmC1 = a.cents; v.vcmC2 = b.cents; v.vcmCut = a.cutoff; v.vcmRes = a.reso * 127.0f; v.vcmEnv = a.env; v.vcmLvl = a.level;
+        v.vcmC1 = a.cents; v.vcmC2 = b.cents; v.vcmT1 = a.track; v.vcmT2 = b.track; v.vcmCut = a.cutoff; v.vcmRes = a.reso * 127.0f; v.vcmEnv = a.env; v.vcmLvl = a.level;
     }
     /* the sources */
     float src[NMODSRC];
@@ -1322,8 +1322,11 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.p2 = v.t2;
     float bendS = ctl[0] * (float)P[L_PB_RANGE] + (mpeOwn ? v.mbend * 48.0f : 0.0f);
     float k1 = P[L_O1_KEY] ? v.p1 : 60.0f, k2 = P[L_O2_KEY] ? v.p2 : 60.0f;
-    float n1 = k1 + (float)(P[L_O1_FREQ] - 36) + P[L_O1_FINE] * 0.01f + (v.dr1 * wand + v.uniDet + v.vcmC1) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
-    float n2 = k2 + (float)(P[L_O2_FREQ] - 36) + P[L_O2_FINE] * 0.01f + (v.dr2 * wand - v.uniDet * 0.7f + v.vcmC2) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
+    /* VCM key follow: each card's own scale, spot on at middle C (from the oscillator's pitch before bend/mod) */
+    const float o1 = k1 + (float)(P[L_O1_FREQ] - 36), o2 = k2 + (float)(P[L_O2_FREQ] - 36);
+    const float vc1 = v.vcmC1 + v.vcmT1 * (o1 - 60.0f) * (1.0f / 12.0f), vc2 = v.vcmC2 + v.vcmT2 * (o2 - 60.0f) * (1.0f / 12.0f);
+    float n1 = o1 + P[L_O1_FINE] * 0.01f + (v.dr1 * wand + v.uniDet + vc1) * 0.01f + bendS + d[MD_OSC1_FREQ] + d[MD_OSC_FREQ];
+    float n2 = o2 + P[L_O2_FINE] * 0.01f + (v.dr2 * wand - v.uniDet * 0.7f + vc2) * 0.01f + bendS + d[MD_OSC2_FREQ] + d[MD_OSC_FREQ];
     float inc1 = minf(hzOf(n1) * isr, 0.45f), inc2 = minf(hzOf(n2) * isr, 0.45f);
     Wave w1, w2;
     w1.set(P[L_O1_SHAPE], ((float)P[L_O1_SHMOD] + (d[MD_OSC1_SHAPE] + d[MD_OSC_SHAPE]) * (99.0f / 127.0f)) / 99.0f);

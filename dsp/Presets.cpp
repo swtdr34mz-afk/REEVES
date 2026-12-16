@@ -682,7 +682,17 @@ Program newAmpEnv(Program p)
 
 /* the SIGNATURE programs' levels: a chord's (a mono one's single note's) loudest 100 ms aimed at -19 dB, in percent */
 const int SIGLEVEL[NSIGNATURE] = {75,41,23,33,47,127,45,89,65,26};
-#define SIG(i) level(signature(i), SIGLEVEL[i])
+/* the analogue character from the voice cards, not from a wobble: OSC SLOP (a random wander) down to about a third,
+ * VCM (each voice's fixed character, its own tuning and key follow) up - as on a well-kept instrument */
+Program cards(Program p)
+{
+    for (auto &L : p.layer) {
+        L[L_SLOP] = (int16_t)std::lround(L[L_SLOP] * 0.35f);
+        L[L_VCM] = 108;
+    }
+    return p;
+}
+#define SIG(i) level(cards(signature(i)), SIGLEVEL[i])
 Program initPatch()
 {
     Program p;

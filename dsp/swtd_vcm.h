@@ -17,9 +17,11 @@
  *     resonance  + vcm[v][p].reso           of a 0..1 control
  *     env times  * vcm[v][p].env            (or the time step / env: the envelope runs that much faster)
  *     level      * vcm[v][p].level          (linear gain)
+ *     key follow  swtd_vcm_cents(&vcm[v][p], note) in place of .cents: the cents plus .track per octave from C4
  *
  * At amount 1 (100 %) a card is still within what a well-kept vintage instrument shows: about +-7 cents, +-0.2
- * octave of cutoff, +-18 % envelope time, +-1.5 dB. Across the voices each deviation averages to zero, so the
+ * octave of cutoff, +-18 % envelope time, +-1.5 dB, +-3 cents per octave of key follow
+ * (a voice card's expo converter never quite 1 V/oct: about +-10 cents three octaves from middle C). Across the voices each deviation averages to zero, so the
  * instrument as a whole stays in tune and keeps its brightness and level. */
 #ifndef SWTD_VCM_H
 #define SWTD_VCM_H
@@ -37,13 +39,22 @@ typedef struct {
     float reso;       /* resonance, added to a 0..1 control */
     float env;        /* envelope times: x this */
     float level;      /* gain: x this */
+    float track;      /* key follow: cents per octave away from middle C (its expo converter's own scale) */
 } swtd_vcm_card_t;
+
+/* the card's pitch offset for a note (MIDI note number, fractions fine): its fixed cents plus its key follow, so
+ * a voice is spot on at middle C and drifts a little sharp or flat towards the ends of the keyboard */
+static inline float swtd_vcm_cents(const swtd_vcm_card_t *k, float note)
+{
+    return k->cents + k->track * (note - 60.0f) * (1.0f / 12.0f);
+}
 
 #define SWTD_VCM_CENTS 7.0f
 #define SWTD_VCM_CUTOFF 0.2f
 #define SWTD_VCM_RESO 0.05f
 #define SWTD_VCM_ENV 0.18f
 #define SWTD_VCM_LEVEL_DB 1.5f
+#define SWTD_VCM_TRACK 3.0f      /* cents per octave */
 #define SWTD_VCM_MAXCARDS 64
 
 /* a synth's own seed, from its name (FNV-1a) */
@@ -69,7 +80,7 @@ static inline float swtd_vcm_dev(uint32_t seed, int card, int what)
 /* fills nvoice x npart cards (row by row: voice v's part p at [v * npart + p]) for the amount 0..1 */
 static inline void swtd_vcm_make(swtd_vcm_card_t *cards, int nvoice, int npart, uint32_t seed, float amount)
 {
-    enum { W_CENTS, W_CUT, W_CUT2, W_RESO, W_ENV, W_LEVEL, W_N };
+    enum { W_CENTS, W_CUT, W_CUT2, W_RESO, W_ENV, W_LEVEL, W_TRACK, W_N };   /* new ones only at the end: old cards stay */
     int n = nvoice * npart;
     if (n <= 0) return;
     if (n > SWTD_VCM_MAXCARDS) n = SWTD_VCM_MAXCARDS;
@@ -88,6 +99,7 @@ static inline void swtd_vcm_make(swtd_vcm_card_t *cards, int nvoice, int npart, 
         k->reso = x[W_RESO] * SWTD_VCM_RESO * amount;
         k->env = 1.0f + x[W_ENV] * SWTD_VCM_ENV * amount;
         k->level = powf(10.0f, x[W_LEVEL] * SWTD_VCM_LEVEL_DB * amount / 20.0f);
+        k->track = x[W_TRACK] * SWTD_VCM_TRACK * amount;
     }
 }
 
