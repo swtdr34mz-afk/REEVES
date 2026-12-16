@@ -87,8 +87,8 @@ void drawKnobScale(juce::Graphics &g, juce::Rectangle<float> r, bool bipolar)
         g.setColour(col::legend);
         for (int i = 0; i <= 10; i++) {
             float a = a0 + (a1 - a0) * (float)i / 10.0f;
-            g.drawLine(Line<float>(c.getPointOnCircumference(R * 0.66f, a), c.getPointOnCircumference(R * (i == 5 && bipolar ? 1.02f : 0.98f), a)),
-                       jmax(1.4f, d * 0.04f));   /* (the Rev2's: thin, long, printed lines) */
+            g.drawLine(Line<float>(c.getPointOnCircumference(R * 0.76f, a), c.getPointOnCircumference(R * (i == 5 && bipolar ? 1.0f : 0.97f), a)),
+                       jmax(1.0f, d * 0.024f));   /* (measured on the photo: a tick 1/5 of the scale's radius long, 1/40 of it wide) */   /* (the Rev2's: thin, long, printed lines) */
         }
         if (bipolar) {
             g.setFont(font(Face::title, jmax(8.0f, d * 0.2f)));
