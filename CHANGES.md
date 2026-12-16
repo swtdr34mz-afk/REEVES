@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.23
 - Sound: a new REVERB - a smooth, dense hall in place of the grainy, metallic one: a click turns into a wash at once, no ringing tones in the tail, wide stereo; TIME and COLOUR as before, the same level, so your patches keep their balance.
 - Sound: the DISTORTION rebuilt - tube-like and asymmetric, the bass kept round and the highs without fizz, computed at four times the rate so even full gain stays clean of digital hash.
 
