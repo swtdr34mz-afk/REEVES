@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.22
 - New look: the panel is closer to the hardware now and wider, nothing squeezed - mahogany side cheeks, white silkscreen frames, tall fluted knobs with a turned aluminium cap, the display behind glass.
 
 ## 1.10.21
