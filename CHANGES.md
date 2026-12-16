@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.24
 - Fix (Mac): the WRITE name field takes spaces and Cmd+V paste in Reaper
 
 ## 1.10.23
