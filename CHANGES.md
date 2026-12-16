@@ -10,6 +10,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.20
 - New: VCM key follow - every voice card now has its own slight tuning scale, spot on at middle C and drifting a few cents sharp or flat towards the ends of the keyboard, like the expo converters on a real voice card. Thanks to Sliper for the push.
 - Sound: the SIGNATURE programs get their analogue feel from the voice cards now - Osc Slop down to a third, VCM up.
 
