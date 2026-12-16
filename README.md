@@ -18,8 +18,7 @@ Unofficial: not made, endorsed or supported by Sequential.
 1. Zip entpacken.
 2. Den Ordner `REEVES.vst3` nach `C:\Program Files\Common Files\VST3\` kopieren.
 3. Cubase starten (oder *Studio → VST-PlugIn-Manager → Aktualisieren*). REEVES steht unter den Instrumenten,
-   Hersteller swtdr34mz.
-4. `REEVES.exe` ist die Standalone-App. Audio- und MIDI-Gerät stellt man unter *Options* ein.
+   Hersteller swtdr34mz. (Für Windows gibt es nur das VST3, keine Standalone-App.)
 
 Windows SmartScreen kann beim ersten Start der App warnen (sie ist nicht signiert): *Weitere Informationen →
 Trotzdem ausführen*.
