@@ -20,9 +20,6 @@ Unofficial: not made, endorsed or supported by Sequential.
 3. Cubase starten (oder *Studio → VST-PlugIn-Manager → Aktualisieren*). REEVES steht unter den Instrumenten,
    Hersteller swtdr34mz. (Für Windows gibt es nur das VST3, keine Standalone-App.)
 
-Windows SmartScreen kann beim ersten Start der App warnen (sie ist nicht signiert): *Weitere Informationen →
-Trotzdem ausführen*.
-
 **Mac (Ableton, Logic, ...):** Am besten die `.tar.gz` nehmen (Doppelklick entpackt sie; bei der `.zip` haben manche
 Macs die Signatur der Plugins verloren). `REEVES.vst3` nach `~/Library/Audio/Plug-Ins/VST3/`, `REEVES.component`
 nach `~/Library/Audio/Plug-Ins/Components/`. Dann einmal im Terminal:
