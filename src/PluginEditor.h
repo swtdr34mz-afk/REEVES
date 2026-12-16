@@ -22,7 +22,7 @@
 class ReevesPanel : public juce::Component, private juce::Timer
 {
 public:
-    static constexpr int W = 1625, H = 742;
+    static constexpr int W = 1810, H = 742;   /* (2.44 : 1 like PROBLEM 6 and the hardware: room between the controls) */
     explicit ReevesPanel(ReevesProcessor &);
     ~ReevesPanel() override;
     void paint(juce::Graphics &) override;

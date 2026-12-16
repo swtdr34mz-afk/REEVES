@@ -1123,8 +1123,9 @@ void Panel::writeDialog()
 }
 
 /* ------------------------------------------------------------------------------- the build --- */
-/* the panel's places, in the Rev2 desktop module's own layout (its photo's pixels: 1.3 times across, 1.55 down) */
-static float X(float px) { return px * 1.3f; }
+/* the panel's places, in the Rev2 desktop module's own layout (its photo's pixels: 1.3 times across, 1.55 down),
+ * spread 1.12 times wider between the cheeks (42 px) so nothing is squeezed */
+static float X(float px) { return 42.0f + (px * 1.3f - 42.0f) * 1.12f; }
 static float Y(float py) { return py * 1.55f - 22.0f; }
 static juce::Point<float> at(float px, float py) { return {X(px), Y(py)}; }
 
@@ -1859,11 +1860,11 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     }
 }
 
-/* the "?": right beside the PHONE button, the same place in every plugin */
+/* the "?" and Ko-fi: over the name, right */
 void ReevesEditor::placeHelp()
 {
     /* over the name, right: the Ko-fi button's right edge on the name's, both midway between the top edge and the name */
-    const float W = (float)ReevesPanel::W, H = (float)ReevesPanel::H, d = 23.0f, right = 1552.0f, cy = 38.0f;
+    const float W = (float)ReevesPanel::W, H = (float)ReevesPanel::H, d = 23.0f, right = X(1194.0f), cy = 38.0f;
     help.place((right - d * 0.5f - 1.3f * d) / W, cy / H, d / W);
 }
 
@@ -1873,7 +1874,7 @@ void ReevesEditor::placeHw()
     if (hwButton == nullptr)
         return;
     const float w = (float)getWidth(), h = (float)getHeight(), bh = h * 20.0f / (float)ReevesPanel::H;
-    const float cx = w * (1125.0f * 1.3f) / (float)ReevesPanel::W, cy = h * (126.0f * 1.55f - 22.0f) / (float)ReevesPanel::H;
+    const float cx = w * X(1125.0f) / (float)ReevesPanel::W, cy = h * Y(126.0f) / (float)ReevesPanel::H;
     hwButton->setBounds(juce::Rectangle<float>(bh * 4.6f, bh).withCentre({cx, cy}).toNearestInt());
     hwButton->toFront(false);
 }
