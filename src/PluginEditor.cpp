@@ -15,7 +15,7 @@ namespace
 {
 constexpr float KD = 76.0f;                      /* a knob's size */
 constexpr float BW = 38.0f, BH = 21.0f;
-constexpr float FS = 1.32f;                     /* the legends' size, over the base sizes below */
+constexpr float FS = 1.45f;                     /* the legends' size, over the base sizes below */
 constexpr float LS = 15.0f;                     /* an LED list's step */          /* a button's */
 
 /* ------------------------------------------------------------------------------- a knob --- */
@@ -49,15 +49,16 @@ public:
         auto r = getLocalBounds().toFloat();
         float pos = endless ? turned * 0.04f : shownPos;
         pos = endless ? pos - std::floor(pos) : pos;
-        rvart::knobPointer(g, capOf(r), endless ? pos : juce::jlimit(0.0f, 1.0f, pos), endless ? 1.0f : 2.4f / juce::MathConstants<float>::pi,
+        rvart::knobPointer(g, capOf(r, endless), endless ? pos : juce::jlimit(0.0f, 1.0f, pos), endless ? 1.0f : 2.4f / juce::MathConstants<float>::pi,
                            rvart::BLACK, 1 + getX() * 7 + getY() * 131);
     }
     /* the knob itself in its square (the scale round it) */
     bool isEndless() const { return endless; }
     bool isBipolar() const { return bipolar; }
-    static juce::Rectangle<float> capOf(juce::Rectangle<float> r)
+    static juce::Rectangle<float> capOf(juce::Rectangle<float> r, bool endless = false)
     {
-        float d = juce::jmin(r.getWidth(), r.getHeight()) * 0.76f;
+        /* (the Rev2's: a small cap inside a wide printed scale; an encoder has no scale, its cap fills more) */
+        float d = juce::jmin(r.getWidth(), r.getHeight()) * (endless ? 0.80f : 0.62f);
         return r.withSizeKeepingCentre(d, d);
     }
     void poll() override
@@ -1688,7 +1689,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         if (auto *kn = dynamic_cast<Knob *>(c)) {
             if (!kn->isEndless())
                 drawKnobScale(g, b, kn->isBipolar());
-            rvart::knobBody(g, Knob::capOf(b), seed++, rvart::BLACK);
+            rvart::knobBody(g, Knob::capOf(b, kn->isEndless()), seed++, rvart::BLACK);
         }
         else if (dynamic_cast<Btn *>(c) != nullptr)
             rvart::buttonBody(g, Btn::capOf(b), 1, false, seed++);

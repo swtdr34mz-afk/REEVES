@@ -472,7 +472,7 @@ inline juce::PixelARGB px4(V3 c, float a, float sh)   /* (the solid over its sha
 
 /* ---------------------------------------------------------------------------------- the knobs --- */
 static float knobR(float d) { return d * 0.5f * 0.84f; }
-constexpr float KNOB_TALL = 1.6f;    /* (the classic knob: tall, its fluted body seen below the cap) */
+constexpr float KNOB_TALL = 0.9f;    /* (seen nearly from above, as on the Rev2's panel photo: little of the fluted body below the cap) */
 /* each knob a hair off: pressed onto its shaft a little aside, a size off in the moulding, its line printed a degree
  * or so turned (the same for its body and its line: from its seed) */
 static void knobJitter(int seed, float d, float &dx, float &dy, float &sz, float &rot)
@@ -741,8 +741,8 @@ void knobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, float s
     const float rt = knobR(d) * jsz * (tone == BLACK ? 0.74f * 0.97f : 0.72f);
     const Point<float> c = knobTop(r, tone).translated(jdx, jdy);
     const float ang = -sweep * MathConstants<float>::pi + pos * 2.0f * sweep * MathConstants<float>::pi + jrot;
-    auto p0 = c.getPointOnCircumference(rt * 0.16f, ang), p1 = c.getPointOnCircumference(rt * 0.93f, ang);
-    const float w = jmax(1.2f, d * (tone == BLACK ? 0.038f : 0.05f));
+    auto p0 = c.getPointOnCircumference(rt * 0.22f, ang), p1 = c.getPointOnCircumference(rt * 0.95f, ang);
+    const float w = jmax(1.6f, d * (tone == BLACK ? 0.068f : 0.05f));   /* (the Rev2's: a bold white line to the rim) */
     const bool darkLine = tone == WHITE;
     /* the line printed into the top: a hair worn at its outer end (where the finger rests) */
     g.setColour(Colours::black.withAlpha(darkLine ? 0.10f : 0.30f));
