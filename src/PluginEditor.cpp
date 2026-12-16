@@ -1113,7 +1113,19 @@ void Panel::writeDialog()
     pfio::addButtons(*w);   /* Folder, Import... */
     juce::Component::SafePointer<Panel> self(this);
     dialog = w;
+#if JUCE_MAC
+    /* typing on a Mac: in a window of its own, so the host gets no keys (Reaper takes space and Cmd+V for itself
+       while the plugin's own window has them) */
+    w->setAlwaysOnTop(true);
+    w->addToDesktop(juce::ComponentPeer::windowIsTemporary | juce::ComponentPeer::windowHasDropShadow);
+    w->setCentrePosition(getScreenBounds().getCentre());
+    w->setVisible(true);
+    w->toFront(true);
+    if (auto *ed = w->getTextEditor("name"))
+        ed->grabKeyboardFocus();
+#else
     pdlg::showInside(*this, w);
+#endif
     w->enterModalState(true, juce::ModalCallbackFunction::create([self, w](int r) {
                            if (self && pfio::handle(r, *self, ReevesProcessor::programFolder(), ".reeves", "program", [self] { if (self) { self->proc.rescanUser(); self->repaint(); } }, true))
                                return;

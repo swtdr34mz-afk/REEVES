@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix (Mac): the WRITE name field takes spaces and Cmd+V paste in Reaper
 
 ## 1.10.23
 - Sound: a new REVERB - a smooth, dense hall in place of the grainy, metallic one: a click turns into a wash at once, no ringing tones in the tail, wide stereo; TIME and COLOUR as before, the same level, so your patches keep their balance.
