@@ -57,6 +57,7 @@ void drawPanelEdge(juce::Graphics &, juce::Rectangle<float> r);
 /* a few years of use over the print (px: a screen pixel in panel units; played: the knobs worn round most) */
 void drawWear(juce::Graphics &, juce::Rectangle<float> r, float px, const std::vector<juce::Point<float>> &played);
 void drawScrew(juce::Graphics &, juce::Point<float> c, float r);
+void drawWoodCheek(juce::Graphics &g, juce::Rectangle<float> r, bool right, int seed);
 void drawWood(juce::Graphics &, juce::Rectangle<float> r, int seed);
 /* an end cheek of dark anodised, brushed aluminium (right: the right one) */
 void drawMetalCheek(juce::Graphics &, juce::Rectangle<float> r, bool right, int seed);

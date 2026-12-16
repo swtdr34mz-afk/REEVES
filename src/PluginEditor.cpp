@@ -324,6 +324,41 @@ class Oled : public juce::Component, public Panel::Live
 {
 public:
     explicit Oled(Panel &p) : panel(p) {}
+    /* over the text: the display behind its glass - the lamp's broad, soft reflection (no hard edges), a little
+     * brighter at the top, the bezel's shadow along the top and down the left, a faint dust near the rim */
+    void paintOverChildren(juce::Graphics &g) override
+    {
+        using namespace juce;
+        auto r = getLocalBounds().toFloat();
+        g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.55f), 0.0f, r.getY(), Colours::transparentBlack, 0.0f, r.getY() + 7.0f, false));
+        g.fillRect(r.withHeight(7.0f));
+        g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.35f), r.getX(), 0.0f, Colours::transparentBlack, r.getX() + 5.0f, 0.0f, false));
+        g.fillRect(r.withWidth(5.0f));
+        ColourGradient sheet(Colours::white.withAlpha(0.075f), r.getX(), r.getY(), Colours::white.withAlpha(0.0f), r.getX(), r.getY() + r.getHeight() * 0.55f, false);
+        g.setGradientFill(sheet);
+        g.fillRect(r);
+        {   /* the lamp (up left): a wide, blurred streak slanting across the glass */
+            Graphics::ScopedSaveState ss(g);
+            g.reduceClipRegion(r.toNearestInt());
+            float cx = r.getX() + r.getWidth() * 0.30f, cy = r.getY() + r.getHeight() * 0.32f;
+            g.addTransform(AffineTransform::rotation(-0.55f, cx, cy));
+            for (int i = 0; i < 6; i++) {
+                float w = r.getWidth() * (0.10f + 0.07f * (float)i);
+                g.setColour(Colours::white.withAlpha(0.012f));
+                g.fillRect(Rectangle<float>(cx - w * 0.5f, cy - r.getHeight() * 1.5f, w, r.getHeight() * 3.0f));
+            }
+        }
+        Random rnd(4711);
+        for (int i = 0; i < 9; i++) {
+            float e = rnd.nextFloat(), x = r.getX() + rnd.nextFloat() * r.getWidth(), y = r.getY() + rnd.nextFloat() * r.getHeight();
+            if (e < 0.5f) x = rnd.nextBool() ? r.getX() + 2.0f + rnd.nextFloat() * 6.0f : r.getRight() - 2.0f - rnd.nextFloat() * 6.0f;
+            else y = rnd.nextBool() ? r.getY() + 2.0f + rnd.nextFloat() * 5.0f : r.getBottom() - 2.0f - rnd.nextFloat() * 5.0f;
+            g.setColour(Colours::white.withAlpha(0.10f + 0.12f * rnd.nextFloat()));
+            g.fillEllipse(x, y, 0.8f + rnd.nextFloat() * 0.6f, 0.8f + rnd.nextFloat() * 0.6f);
+        }
+        g.setColour(Colours::white.withAlpha(0.10f));   /* (the glass's edge catching the lamp at the top) */
+        g.drawLine(r.getX() + 2.0f, r.getY() + 0.5f, r.getRight() - 2.0f, r.getY() + 0.5f, 0.8f);
+    }
     void poll() override
     {
         juce::String s = signature();
@@ -1440,8 +1475,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     auto face = all.reduced(cheek, 0.0f);
     drawPanelFace(g, face, sc);
     rvart::lampFalloff(g, face);
-    drawMetalCheek(g, all.withWidth(cheek), false, 3);
-    drawMetalCheek(g, all.withLeft((float)W - cheek), true, 4);
+    drawWoodCheek(g, all.withWidth(cheek), false, 3);
+    drawWoodCheek(g, all.withLeft((float)W - cheek), true, 4);
     for (float x : {cheek, (float)W - cheek}) {
         bool left = x < 100.0f;
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.55f), x, 0.0f, Colours::transparentBlack, x + (left ? 12.0f : -12.0f), 0.0f, false));
@@ -1512,11 +1547,11 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     {
         /* MODULATION: its name over a line, as on the module */
         auto f = font(Face::title, 16.5f).withExtraKerningFactor(0.05f);
-        auto r = R(130, 54, 265, 66);
+        auto r = R(130, 46, 265, 58);   /* (clear of the SELECT knob under it) */
         float tw = textWidth(f, "MODULATION");
-        g.setColour(col::accent);
-        g.fillRect(Rectangle<float>(r.getX(), r.getCentreY() - 0.8f, (r.getWidth() - tw) * 0.5f - 6.0f, 1.6f));
-        g.fillRect(Rectangle<float>(r.getCentreX() + tw * 0.5f + 6.0f, r.getCentreY() - 0.8f, (r.getWidth() - tw) * 0.5f - 6.0f, 1.6f));
+        g.setColour(col::legend);
+        g.fillRect(Rectangle<float>(r.getX(), r.getCentreY() - 0.75f, (r.getWidth() - tw) * 0.5f - 9.0f, 1.5f));
+        g.fillRect(Rectangle<float>(r.getCentreX() + tw * 0.5f + 9.0f, r.getCentreY() - 0.75f, (r.getWidth() - tw) * 0.5f - 9.0f, 1.5f));
         g.setColour(col::legend);
         g.setFont(f);
         g.drawText("MODULATION", r, Justification::centred, false);
@@ -1636,9 +1671,6 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             under(xs[i + 1], 448, bot[i]);
     }
     /* the screws, the sheet's edge, and a few years of use over it all (worn round the knobs played most) */
-    for (float x : {60.0f, (float)W - 60.0f})
-        for (float y : {12.0f, (float)H - 12.0f})
-            drawScrew(g, {x, y}, 6.0f);
     drawPanelEdge(g, face);
     std::vector<Rectangle<float>> keepOut;
     for (auto *c : getChildren())

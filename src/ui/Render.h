@@ -24,7 +24,7 @@ void setHQ(bool hq);
 bool isHQ();
 /* the light: the lamp's place (u, v: -1..1 across the panel), its colour (warm > 0), hardness, the room's brightness,
  * the corners' shade. Scenes: STUDIO, DAYLIGHT, EVENING, STAGE, NIGHT. */
-struct Light { float u = -0.36f, v = -0.45f, warm = 0.08f, hard = 0.55f, room = 1.0f, vignette = 0.0f; int scene = 0; bool custom = false; };
+struct Light { float u = -0.36f, v = -0.45f, warm = 0.08f, hard = 0.35f, room = 1.0f, vignette = 0.0f; int scene = 0; bool custom = false; };
 void setLight(const Light &l);
 const Light &light();
 void lightVector(float &x, float &y, float &z);
@@ -38,6 +38,8 @@ void knobBody(juce::Graphics &g, juce::Rectangle<float> r, int seed, Tone tone);
 void knobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, float sweep, Tone tone, int seed = 0);
 /* a square button: its plastic cap (style 0 light, 1 dark, 2 the Rev2's frosted blue-grey), pressed or not, its use;
  * r the cap */
+juce::AffineTransform keyJitter(juce::Rectangle<float> r, juce::Point<float> at = {});   /* (at: where r's component sits on the panel) */   /* a black key's own small offset and turn (its cap, its lens alike) */
+void stepKeyBody(juce::Graphics &g, juce::Rectangle<float> k, juce::Colour base, bool down, int seed);   /* the classic's stepped program key, rendered */
 void buttonBody(juce::Graphics &g, juce::Rectangle<float> r, int style, bool down, int seed);
 
 } // namespace rvart
