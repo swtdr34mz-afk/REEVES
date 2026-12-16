@@ -183,6 +183,18 @@ public:
         dlW = mdW = 0;
         hpS1[0] = hpS1[1] = hpS2[0] = hpS2[1] = 0.0f;
         dsLp[0] = dsLp[1] = 0.0f;
+        std::memset(bbdLp2, 0, sizeof bbdLp2);
+        std::memset(bbdEnv, 0, sizeof bbdEnv);
+        std::memset(chLp, 0, sizeof chLp);
+        std::memset(chEnv, 0, sizeof chEnv);
+        std::memset(dsX1, 0, sizeof dsX1);
+        std::memset(dsF1, 0, sizeof dsF1);
+        std::memset(dsPre, 0, sizeof dsPre);
+        std::memset(dsPost, 0, sizeof dsPost);
+        std::memset(dsDc, 0, sizeof dsDc);
+        std::memset(dsDcX, 0, sizeof dsDcX);
+        std::memset(osZ, 0, sizeof osZ);
+        std::memset(osU, 0, sizeof osU);
         tail = 0.0f;
     }
     /* the parameters (each block): on, type, mix 0..127, p1 0..255, p2 0..127, synced (delays), the tempo, the
@@ -287,6 +299,11 @@ private:
     int dlN = 1, dlW = 0, mdN = 1, mdW = 0, dlFill = 0, mdFill = 0;   /* fill: samples written since the last clear */
     float lfoPh = 0.0f, ph6[2][6] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f;
     float hpS1[2] = {}, hpS2[2] = {}, dsLp[2] = {}, ringPh = 0.0f;
+    float bbdLp2[2] = {}, bbdDrift = 0.0f, bbdDriftT = 0.0f, bbdEnv[2] = {};   /* the BBD's second pole, its clock's drift, the compander */
+    float chLp[2][2] = {}, chEnv[2] = {};                                      /* the chorus' and flangers' BBD: two poles, the compander */
+    float dsX1[2] = {}, dsF1[2] = {}, dsPre[2] = {}, dsPost[2] = {}, dsDc[2] = {}, dsDcX[2] = {};   /* the distortion's ADAA and filters */
+    float ringDrift = 0.0f;
+    float osU[2][4][2] = {}, osZ[2][4][2] = {}, osC[4][5] = {}, osFor = 0.0f;   /* the distortion's 4x oversampling: its decimation filter */
     uint32_t seed = 0x13579BDFu;
 
     void clearState()
@@ -365,14 +382,30 @@ private:
                 dl[1][(size_t)dlW] = a * fb;
                 yl = a;
                 yr = b;
-            } else {                                               /* BBD: dark and darker with time, saturating */
-                float k = eck;
+            } else {
+                /* BBD, as the chips behave: a fixed number of buckets, so a longer time is a slower clock and a
+                 * narrower band - the echoes darker the longer the time (the measured 5.9 kHz at the shortest, about
+                 * 1.6 kHz at the longest), through two poles as the reconstruction filters; each pass a little
+                 * softer and rounder (saturating), the compander's faint hiss that rises with the signal, the clock
+                 * wandering slowly as well as its 0.6 Hz wobble */
+                float fcB = clampf(9200.0f * std::pow(0.1876f / std::max(0.1876f, dlTime[0]), 0.62f), 2400.0f, 9600.0f);   /* (per pole: the pair -3 dB at 5.9 kHz down to about 1.6 kHz) */
+                float k = 1.0f - std::exp(-2.0f * PI * fcB * isr);
+                bbdDriftT += isr;
+                if (bbdDriftT > 0.35f) {
+                    bbdDriftT = 0.0f;
+                    bbdDrift = 0.7f * bbdDrift + 0.3f * rndF(seed);
+                }
+                float dd = d * (1.0f + 0.0012f * bbdDrift);
                 for (int c = 0; c < 2; c++) {
-                    float y = rd(dl[c], dlN, dlW, d * (c ? 1.012f : 1.0f));
+                    float y = rd(dl[c], dlN, dlW, dd * (c ? 1.012f : 1.0f));
                     bbdLp[c] += (y - bbdLp[c]) * k;
+                    bbdLp2[c] += (bbdLp[c] - bbdLp2[c]) * k;
+                    float o = bbdLp2[c];
                     float in = c ? x1 : x0;
-                    dl[c][(size_t)dlW] = softT((in + bbdLp[c] * fb) * 0.9f) * 1.05f + 1e-9f * rndF(seed);
-                    (c ? yr : yl) = bbdLp[c];
+                    bbdEnv[c] += (std::fabs(o) - bbdEnv[c]) * 0.0005f;
+                    float hiss = (0.00035f + 0.004f * bbdEnv[c]) * rndF(seed);   /* (about -70 dB, breathing with the echo) */
+                    dl[c][(size_t)dlW] = softT((in + o * fb) * 0.9f) * 1.05f + hiss;
+                    (c ? yr : yl) = o;
                 }
             }
             dlW = (dlW + 1) & (dlN - 1);
@@ -399,29 +432,36 @@ private:
             float ml = 0.5f + 0.5f * std::sin(2.0f * PI * lfoPh), mr = 0.5f + 0.5f * std::sin(2.0f * PI * (lfoPh + 0.25f));
             md[0][(size_t)mdW] = x0 + (type != FX_CHORUS ? fbS[0] : 0.0f);
             md[1][(size_t)mdW] = x1 + (type != FX_CHORUS ? fbS[1] : 0.0f);
+            /* the vintage ones are bucket brigades: the wet through two poles (the chorus -3 dB about 7 kHz, the
+             * flangers' short delays a faster clock: about 9.5 kHz), a touch of saturation and the compander's faint hiss */
+            const float kc = 1.0f - std::exp(-2.0f * PI * (type == FX_CHORUS ? 11000.0f : 15000.0f) * isr);
+            auto bbd = [&](int c, float v) {
+                chLp[c][0] += (v - chLp[c][0]) * kc;
+                chLp[c][1] += (chLp[c][0] - chLp[c][1]) * kc;
+                chEnv[c] += (std::fabs(chLp[c][1]) - chEnv[c]) * 0.0005f;
+                return softT(chLp[c][1] * 0.85f) * (1.0f / 0.85f) + (0.0002f + 0.002f * chEnv[c]) * rndF(seed);
+            };
             if (type == FX_CHORUS) {
                 /* the Rev2's chorus, measured: a triangle, left and right 180 degrees apart, the depth a straight line
                  * (8.8 ms peak to peak at full); the base delay (8 ms) not measured */
                 float tri = lfoPh < 0.5f ? 2.0f * lfoPh : 2.0f - 2.0f * lfoPh;
                 float base = 0.008f * sr, sw = 0.0088f * depth * sr;
-                yl = rd(md[0], mdN, mdW, base + sw * (tri - 0.5f));
-                yr = rd(md[1], mdN, mdW, base + sw * (0.5f - tri));
+                yl = bbd(0, rd(md[0], mdN, mdW, base + sw * (tri - 0.5f)));
+                yr = bbd(1, rd(md[1], mdN, mdW, base + sw * (0.5f - tri)));
             } else {
-                bool tz = type == FX_FLANGER1;
-                float fb = tz ? 0.86f : 0.6f;
-                float base = (tz ? 0.0002f : 0.0006f) * sr, sw = (0.0002f + 0.0065f * depth) * sr;
-                float a = rd(md[0], mdN, mdW, base + sw * ml), b = rd(md[1], mdN, mdW, base + sw * mr);
+                /* FLANGER 1: high feedback; FLANGER 2: none (the manual's). The delay sweeps exponentially (the comb
+                 * moves evenly by ear), 0.25 ms to about 8 ms at full depth; the wet is the flanger's own mix of the
+                 * dry and the delay - the notches are in it, so MIX at full (as the manual advises) is the classic sound */
+                bool f1 = type == FX_FLANGER1;
+                float fb = f1 ? 0.82f : 0.0f;
+                float lo = 0.00025f * sr, hi = (0.0006f + 0.0074f * depth) * sr;
+                float a = bbd(0, rd(md[0], mdN, mdW, lo * std::pow(hi / lo, ml)));
+                float b = bbd(1, rd(md[1], mdN, mdW, lo * std::pow(hi / lo, mr)));
                 fbS[0] = softT(a * fb);
                 fbS[1] = softT(b * fb);
-                if (tz) {                                       /* through zero: against the dry, slightly late */
-                    a = 0.6f * (a - rd(md[0], mdN, mdW, base + sw * 0.5f));
-                    b = 0.6f * (b - rd(md[1], mdN, mdW, base + sw * 0.5f));
-                } else {
-                    a *= 0.8f;
-                    b *= 0.8f;
-                }
-                yl = a;
-                yr = b;
+                float g = f1 ? 0.42f : 0.5f;                     /* (with feedback the peaks ring higher: a little lower) */
+                yl = g * (x0 + a);
+                yr = g * (x1 + b);
             }
             mdW = (mdW + 1) & (mdN - 1);
             if (mdFill < mdN)
@@ -432,7 +472,7 @@ private:
         case FX_PHASER_LO:
         case FX_PHASER_MST: {
             float rate = 0.03f + std::pow(sP1 / 255.0f, 2.0f) * 7.0f, depth = sP2 / 127.0f;
-            float fb = type == FX_PHASER_HI ? 0.78f : type == FX_PHASER_LO ? 0.35f : 0.6f;
+            float fb = type == FX_PHASER_HI ? 0.78f : type == FX_PHASER_LO ? 0.35f : 0.12f;   /* (MST: Oberheim's PS-1 had no regeneration knob - its smooth swirl) */
             lfoPh += rate * isr;
             if (lfoPh >= 1.0f)
                 lfoPh -= 1.0f;
@@ -467,23 +507,78 @@ private:
                 f = trackHz * std::exp2((sP1 - 128.0f) / 32.0f);
             else
                 f = 20.0f * std::exp2(sP1 / 255.0f * 8.0f);
-            ringPh += f * isr;
+            ringDrift += (0.6f * rndF(seed) - ringDrift) * 0.00002f;   /* (the carrier oscillator drifting a hair) */
+            ringPh += f * (1.0f + 0.004f * ringDrift) * isr;
             if (ringPh >= 1.0f)
                 ringPh -= ringPh >= 2.0f ? 2.0f : 1.0f;
             float c = std::sin(2.0f * PI * ringPh);
-            yl = x0 * c;
-            yr = x1 * c;
+            /* an analog multiplier (Oberheim's used a four-quadrant chip): its inputs round off when hit hard, and the
+             * nulls are never perfect - a faint carrier and a faint dry bleed through (about -40 dB) */
+            yl = softT(x0 * 0.8f) * 1.25f * softT(c * 1.1f) * 1.1f + 0.008f * c + 0.01f * x0;
+            yr = softT(x1 * 0.8f) * 1.25f * softT(c * 1.1f) * 1.1f + 0.008f * c + 0.01f * x1;
             break;
         }
         case FX_DISTORTION: {
+            /* "digital, with an analog character" - voiced like a good analog drive: the highs lifted before the
+             * clipper and taken down after it (the fizz kept out, the bite kept), the lows below about 120 Hz clipped
+             * less (the bass stays round), an asymmetric tube-like curve (even harmonics) computed with its
+             * antiderivative (ADAA) at four times the rate (no aliasing hash even at full gain), the DC it makes removed, then TONE */
             float g = 1.0f + std::pow(sP1 / 255.0f, 1.5f) * 60.0f;
             float fc = 800.0f * std::exp2(sP2 / 127.0f * 4.3f);
             float k = 1.0f - std::exp(-2.0f * PI * fc * isr);
             float lvl = 1.0f / (1.0f + 0.35f * std::sqrt(g));
+            const float kPre = 1.0f - std::exp(-2.0f * PI * 1200.0f * isr), kLow = 1.0f - std::exp(-2.0f * PI * 120.0f * isr);
+            const float kDc = 1.0f - std::exp(-2.0f * PI * 12.0f * isr), bias = 0.22f, tb = std::tanh(bias);
+            if (osFor != sr) {                                       /* (the decimation filter, made once per rate) */
+                osFor = sr;
+                const float Qs[4] = {0.5098f, 0.6013f, 0.9000f, 2.5629f};
+                float w = 2.0f * PI * std::min(19000.0f, 0.42f * sr) / (4.0f * sr), cw = std::cos(w), sw = std::sin(w);
+                for (int b = 0; b < 4; b++) {
+                    float al = sw / (2.0f * Qs[b]), a0 = 1.0f + al;
+                    osC[b][0] = (1.0f - cw) * 0.5f / a0; osC[b][1] = (1.0f - cw) / a0; osC[b][2] = osC[b][0];
+                    osC[b][3] = -2.0f * cw / a0; osC[b][4] = (1.0f - al) / a0;
+                }
+            }
+            auto lc = [](float v) { float a = std::fabs(v); return a + std::log1p(std::exp(-2.0f * a)) - 0.69314718f; };   /* log cosh */
+            auto F = [&](float v) { return lc(v + bias) - v * tb; };                                                    /* its antiderivative */
             for (int c = 0; c < 2; c++) {
-                float x = softT((c ? x1 : x0) * g);
-                dsLp[c] += (x - dsLp[c]) * k;
-                (c ? yr : yl) = dsLp[c] * lvl * 1.4f;
+                float x = c ? x1 : x0;
+                dsPre[c] += (x - dsPre[c]) * kPre;                   /* (below 1.2 kHz) */
+                dsLp[c] += (x - dsLp[c]) * kLow;                     /* (below 120 Hz) */
+                float hiPart = x - dsPre[c], low = dsLp[c];
+                float vIn = (x - low * 0.55f + hiPart * 0.6f) * g;   /* (the lows less driven, the highs lifted) */
+                float y = 0.0f;
+                for (int j = 1; j <= 4; j++) {                       /* (four times the rate: the clipper's overtones
+                                                                        filtered off before they can fold back) */
+                    float v = j == 1 ? 4.0f * vIn : 0.0f, u;         /* (up: the sample and three zeros, through the same
+                                                                        filter: no images of the input to distort) */
+                    for (int b = 0; b < 4; b++) {
+                        const float *q = osC[b];
+                        float o = q[0] * v + osU[c][b][0];
+                        osU[c][b][0] = q[1] * v - q[3] * o + osU[c][b][1];
+                        osU[c][b][1] = q[2] * v - q[4] * o;
+                        v = o;
+                    }
+                    float dx = v - dsX1[c];
+                    if (std::fabs(dx) > 1e-4f)
+                        u = (F(v) - F(dsX1[c])) / dx;
+                    else
+                        u = std::tanh(0.5f * (v + dsX1[c]) + bias) - tb;
+                    dsX1[c] = v;
+                    for (int b = 0; b < 4; b++) {                    /* (8th-order Butterworth at 19 kHz, transposed DF II) */
+                        const float *q = osC[b];
+                        float o = q[0] * u + osZ[c][b][0];
+                        osZ[c][b][0] = q[1] * u - q[3] * o + osZ[c][b][1];
+                        osZ[c][b][1] = q[2] * u - q[4] * o;
+                        u = o;
+                    }
+                    y = u;
+                }
+                y += low * 0.55f * 0.9f;                              /* (the lows' clean share back) */
+                dsDc[c] += (y - dsDc[c]) * kDc;
+                y -= dsDc[c];
+                dsPost[c] += (y - dsPost[c]) * k;                    /* TONE */
+                (c ? yr : yl) = dsPost[c] * lvl * 1.4f;
             }
             break;
         }

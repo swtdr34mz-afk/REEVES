@@ -622,6 +622,80 @@ int main()
             changed += moved[k] != kept[k];
         CHECK(changed == 1 && moved[23] == (uint8_t)p.layer[0][L_RESO], "hw: one knob moved %d bytes", changed);
     }
+    /* the effects, voiced: a flanger at full MIX (as the manual advises) still flanges (its notches are in the wet);
+     * the BBD's echoes darker at long times; the distortion at full gain without an aliasing hash */
+    {
+        const float sr = 48000.0f;
+        auto run = [&](int type, int p1, int p2, std::vector<float> &L) {
+            rv::Fx f;
+            f.prepare(sr);
+            f.set(true, type, 127, (float)p1, (float)p2, false, 120, 0);
+            std::vector<float> R = L;
+            f.process(L.data(), R.data(), (int)L.size());
+        };
+        /* flanger: white noise in, the output's level over short slices of the spectrum (Goertzel) varies by > 9 dB (flat noise: about 6) */
+        for (int t : {FX_FLANGER1, FX_FLANGER2}) {
+            std::vector<float> L(24000);
+            uint32_t s = 1;
+            for (auto &v : L) { s = s * 1664525u + 1013904223u; v = ((float)(s >> 8) / 16777216.0f - 0.5f) * 0.5f; }
+            run(t, 0, 64, L);
+            double mn = 1e30, mx = 0;
+            for (float hz = 300.0f; hz < 6000.0f; hz += 37.0f) {   /* (averaged over 24 slices of 256: noise's own scatter out;
+                                                                     the sweep barely moves in 128 ms, a comb stays) */
+                double w = 2.0 * M_PI * hz / sr, c = 2.0 * std::cos(w), e = 0;
+                for (int seg = 0; seg < 24; seg++) {
+                    double a = 0, b = 0;
+                    for (size_t i = 0; i < 256; i++) {
+                        double win = 0.5 - 0.5 * std::cos(2.0 * M_PI * (double)i / 256.0);
+                        double z = L[12000 + (size_t)seg * 256 + i] * win + c * a - b; b = a; a = z;
+                    }
+                    e += a * a + b * b - c * a * b;
+                }
+                mn = std::min(mn, e); mx = std::max(mx, e);
+            }
+            double range = 10.0 * std::log10(mx / std::max(mn, 1e-20));
+            std::printf("  fx: flanger %d at full mix, spectrum range %.1f dB\n", t, range);
+            CHECK(range > 9.0, "fx: flanger %d at full mix has no notches (%.1f dB)", t, range);
+        }
+        /* BBD: the echo's energy above 3 kHz, short time against long time */
+        double hf[2];
+        for (int k = 0; k < 2; k++) {
+            int p1 = k ? 255 : 0;
+            float tm = 0.1876f + 1.3003f * (float)p1 / 255.0f;
+            std::vector<float> L((size_t)(sr * 1.8f), 0.0f);
+            uint32_t s = 7;
+            for (int i = 0; i < 2048; i++) { s = s * 1664525u + 1013904223u; L[(size_t)i] = (float)(s >> 8) / 16777216.0f - 0.5f; }
+            run(FX_BBD, p1, 0, L);
+            double e = 0, h = 0, prev = 0;
+            for (size_t i = (size_t)(tm * sr); i < (size_t)(tm * sr) + 4096; i++) { double d = L[i] - prev; prev = L[i]; e += L[i] * L[i]; h += d * d; }
+            hf[k] = h / std::max(e, 1e-20);
+        }
+        std::printf("  fx: BBD brightness short %.3f, long %.3f\n", hf[0], hf[1]);
+        CHECK(hf[1] < hf[0] * 0.5, "fx: the BBD's long echoes are not darker (%.3f vs %.3f)", hf[1], hf[0]);
+        /* distortion: a 2777 Hz sine at full gain; the energy between the harmonics (Goertzel at their midpoints) */
+        {
+            std::vector<float> L(24000);
+            for (size_t i = 0; i < L.size(); i++) L[i] = 0.5f * std::sin(2.0f * (float)M_PI * 2777.0f * (float)i / sr);
+            run(FX_DISTORTION, 255, 127, L);
+            auto gz = [&](double hz) {
+                double w = 2.0 * M_PI * hz / sr, c = 2.0 * std::cos(w), a = 0, b = 0;
+                for (size_t i = 8000; i < 24000; i++) {
+                    double win = 0.5 - 0.5 * std::cos(2.0 * M_PI * (double)(i - 8000) / 16000.0);
+                    double z = L[i] * win + c * a - b; b = a; a = z;
+                }
+                return a * a + b * b - c * a * b;
+            };
+            double harm = 0, mid = 0;                          /* (everything 60 Hz or more off a harmonic is hash) */
+            for (double hz = 100.0; hz < 20000.0; hz += 7.0) {
+                double r = std::fmod(hz, 2777.0);
+                if (r < 25.0 || r > 2752.0) harm += gz(hz);
+                else if (r > 60.0 && r < 2717.0) mid += gz(hz);
+            }
+            double db = 10.0 * std::log10(harm / std::max(mid, 1e-20));
+            std::printf("  fx: distortion, harmonics over the hash between them %.1f dB\n", db);
+            CHECK(db > 30.0, "fx: the distortion aliases (%.1f dB)", db);
+        }
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
