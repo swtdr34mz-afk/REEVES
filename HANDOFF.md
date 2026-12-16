@@ -1,10 +1,12 @@
 # HANDOFF – REEVES
 
-**Stand (16.12.2026):** PR #83 offen (Auto-Merge): VCM Key Follow pro Stimme (swtd_vcm.h `track`, ±3 Cent/Oktave bei 100 %, 0 bei C4), SIGNATURE-Programme mit Osc Slop ×0,35 und VCM 108, README ohne Windows-.exe. Gleiche swtd_vcm.h-Änderung in swtd-common PR #69.
+**Stand (16.12.2026):**
+- PR #83 gemergt: VCM Key Follow pro Stimme, SIGNATURE mit weniger Slop / mehr VCM, README ohne Windows-.exe.
+- PR #84 gemergt: neue GUI nach Rev2-Fotos (Mahagoni-Seiten, weiße Siebdruck-Rahmen, Regler mit Alu-Kappe im Rev2-Verhältnis, dünne Skalenstriche bis unter den Regler, Display hinter Glas, Format 2,44 : 1 wie PROBLEM 6, ? und Ko-fi rechts über dem Logo).
+- PR #86 (Auto-Merge): neuer Reverb (Diffusor + 8-Wege-FDN, dicht, kein Klingeln, gleicher Pegel) und neue Distortion (ADAA in double, 4x Oversampling). Die übrigen Effekte bleiben, wie sie waren – so gewünscht.
 
 **Offen:**
-- Key Follow in die übrigen Synths mit VCM ausrollen (Wochenplan Do 17.12.).
-- Neue Regler (tall fluted black mit Alu-Kappe) – besprochen 10.12., noch nicht im Wochenplan.
-- Neue Effekte/GUI (YouTube-Kommentar zu FX-Umschaltung; Fix in 1.10.18).
+- VCM Key Follow in die übrigen Synths ausrollen (swtd-common PR #69, Wochenplan).
+- Hörproben immer mit der echten Engine machen (Tools/Harness in fxm-Skizze: Engine + Fx alt/neu, loudnorm), nie mit selbstgebautem Testsignal (Knackser).
 
-**Nächster Schritt:** nach dem Release von #83 den Discord-Post prüfen (Sliper-Dank steht in CHANGES).
+**Nächster Schritt:** nach dem Release prüfen, dass Homepage und Discord-Post erst nach allen Plattform-Dateien kommen.

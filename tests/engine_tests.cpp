@@ -622,6 +622,76 @@ int main()
             changed += moved[k] != kept[k];
         CHECK(changed == 1 && moved[23] == (uint8_t)p.layer[0][L_RESO], "hw: one knob moved %d bytes", changed);
     }
+    /* the distortion at full gain without an aliasing hash */
+    {
+        const float sr = 48000.0f;
+        auto run = [&](int type, int p1, int p2, std::vector<float> &L) {
+            rv::Fx f;
+            f.prepare(sr);
+            f.set(true, type, 127, (float)p1, (float)p2, false, 120, 0);
+            std::vector<float> R = L;
+            f.process(L.data(), R.data(), (int)L.size());
+        };
+        /* reverb: a click becomes a dense wash quickly (echo density at 30 ms, normalised: noise is 1), and it
+         * decays (no blow-up at the longest time) */
+        {
+            std::vector<float> L((size_t)(sr * 3.0f), 0.0f);
+            L[0] = 1.0f;
+            run(FX_REVERB, 255, 127, L);
+            auto dens = [&](float t) {
+                size_t a = (size_t)(t * sr), w = (size_t)(0.02f * sr);
+                double e = 0;
+                for (size_t i = a; i < a + w; i++) e += L[i] * L[i];
+                double sd = std::sqrt(e / (double)w);
+                int c = 0;
+                for (size_t i = a; i < a + w; i++) c += std::fabs(L[i]) > sd;
+                return (double)c / (double)w / 0.3173;
+            };
+            double d30 = dens(0.03f), e1 = 0, e2 = 0;
+            for (size_t i = (size_t)(0.2f * sr); i < (size_t)(0.4f * sr); i++) e1 += L[i] * L[i];
+            for (size_t i = (size_t)(2.6f * sr); i < (size_t)(2.8f * sr); i++) e2 += L[i] * L[i];
+            std::printf("  fx: reverb density at 30 ms %.2f, 0.3 -> 2.7 s %.1f dB\n", d30, 10.0 * std::log10(e2 / e1));
+            CHECK(d30 > 0.6, "fx: the reverb starts grainy (%.2f)", d30);
+            CHECK(e2 < e1 && std::isfinite(e2), "fx: the reverb does not decay");
+        }
+        /* distortion: no crackle on the plateaus - a slow 5 Hz sine at full gain; where the output sits on its
+         * clipped top it must be smooth (the antiderivative's digits: a float version crackled at -39 dB) */
+        {
+            std::vector<float> L(48000);
+            for (size_t i = 0; i < L.size(); i++) L[i] = 0.5f * std::sin(2.0f * (float)M_PI * 5.0f * (float)i / sr);
+            run(FX_DISTORTION, 255, 127, L);
+            float top = 0.0f, rough = 0.0f;
+            for (size_t i = 8000; i < L.size(); i++) top = std::max(top, std::fabs(L[i]));
+            for (size_t i = 8001; i + 1 < L.size(); i++)
+                if (std::fabs(L[i]) > 0.9f * top)
+                    rough = std::max(rough, std::fabs(L[i + 1] - 2.0f * L[i] + L[i - 1]));
+            std::printf("  fx: distortion plateau roughness %.6f (top %.3f)\n", rough, top);
+            CHECK(rough < 0.0005f * top, "fx: the distortion crackles on its plateaus (%.5f)", rough);
+        }
+        /* distortion: a 2777 Hz sine at full gain; the energy between the harmonics (Goertzel at their midpoints) */
+        {
+            std::vector<float> L(24000);
+            for (size_t i = 0; i < L.size(); i++) L[i] = 0.5f * std::sin(2.0f * (float)M_PI * 2777.0f * (float)i / sr);
+            run(FX_DISTORTION, 255, 127, L);
+            auto gz = [&](double hz) {
+                double w = 2.0 * M_PI * hz / sr, c = 2.0 * std::cos(w), a = 0, b = 0;
+                for (size_t i = 8000; i < 24000; i++) {
+                    double win = 0.5 - 0.5 * std::cos(2.0 * M_PI * (double)(i - 8000) / 16000.0);
+                    double z = L[i] * win + c * a - b; b = a; a = z;
+                }
+                return a * a + b * b - c * a * b;
+            };
+            double harm = 0, mid = 0;                          /* (everything 60 Hz or more off a harmonic is hash) */
+            for (double hz = 100.0; hz < 20000.0; hz += 7.0) {
+                double r = std::fmod(hz, 2777.0);
+                if (r < 25.0 || r > 2752.0) harm += gz(hz);
+                else if (r > 60.0 && r < 2717.0) mid += gz(hz);
+            }
+            double db = 10.0 * std::log10(harm / std::max(mid, 1e-20));
+            std::printf("  fx: distortion, harmonics over the hash between them %.1f dB\n", db);
+            CHECK(db > 30.0, "fx: the distortion aliases (%.1f dB)", db);
+        }
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

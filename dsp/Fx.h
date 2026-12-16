@@ -20,137 +20,163 @@
 
 namespace rv
 {
-/* The REVERB: a hall after Jon Dattorro's figure-eight tank (Effect Design 1, 1997), grown a third for a hall's size.
- * Pre-delay, four input diffusers that smear the attack into a dense wash, two cross-fed halves each with a slowly
- * moving allpass (no metallic ring, no "boing"), a damped delay and a second diffuser; the outputs taken from seven
- * points of the other half, so left and right are uncorrelated. TIME: the decay (0.3 .. 14 s), COLOUR: the damping. */
+/* The REVERB: a hall from a diffuser and a feedback delay network (the way the smooth modern algorithmic halls are
+ * built), in place of the figure-eight plate whose grainy start and metallic ring made it sound cheap.
+ *   - pre-delay 18 ms
+ *   - DIFFUSER: the input spread over 8 channels, through 4 steps of short delays (each channel its own length, each
+ *     step about 1.5 times longer), each step mixed by an 8 x 8 Hadamard matrix with polarities flipped: a single
+ *     click is a dense wash within 30 ms - no grains, no flutter
+ *   - TANK: 8 long delays (59 to 151 ms, no common factors) fed back through a Householder matrix (every line into
+ *     every other, energy kept), each line its own gain for the decay (TIME: -60 dB after 0.3 .. 14 s), damped
+ *     (COLOUR: the highs dying faster, as in a real room), a low cut so nothing rumbles up, and its length wandering
+ *     slowly and a little (each its own rate): no fixed modes, so no ring, no metal
+ *   - out: the diffused start (the early part) and the tank, left and right from different lines (wide, uncorrelated) */
 class Hall
 {
 public:
     void prepare(float rate)
     {
         sr = rate;
-        const float k = sr / 29761.0f * SIZE;
-        for (int i = 0; i < NB; i++) {
-            len[i] = std::max(2, (int)std::lround(LEN[i] * k));
-            buf[i].assign((size_t)(len[i] + EXC + 4), 0.0f);
+        uint32_t r = 0x2468ACE1u;
+        auto rnd = [&r]() { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return (float)(r >> 8) / 16777216.0f; };
+        for (int s = 0; s < NS; s++)
+            for (int c = 0; c < 8; c++) {
+                float ms = DIFF_MS[s] * ((float)c + 0.15f + 0.7f * rnd()) / 8.0f;
+                dLen[s][c] = std::max(2, (int)std::lround(ms * 0.001f * sr));
+                dBuf[s][c].assign((size_t)dLen[s][c] + 1, 0.0f);
+                flip[s][c] = rnd() < 0.5f ? -1.0f : 1.0f;
+            }
+        for (int c = 0; c < 8; c++) {
+            tLen[c] = TANK_MS[c] * 0.001f * sr;
+            int n = 1;
+            while (n < (int)(tLen[c] + MOD_MS * 0.001f * sr) + 8)
+                n <<= 1;
+            tBuf[c].assign((size_t)n, 0.0f);
+            modRate[c] = 0.09f + 0.06f * (float)c + 0.05f * rnd();
+            modPh[c] = rnd();
         }
-        pre.assign((size_t)(sr * 0.05f) + 4, 0.0f);
+        pre.assign((size_t)(sr * 0.03f) + 4, 0.0f);
         clear();
     }
     void flush()
     {
-        lp[0] = flushDn(lp[0]);
-        lp[1] = flushDn(lp[1]);
-        fbL = flushDn(fbL);
-        fbR = flushDn(fbR);
+        for (int c = 0; c < 8; c++) {
+            lpS[c] = flushDn(lpS[c]);
+            hpS[c] = flushDn(hpS[c]);
+        }
         bw = flushDn(bw);
     }
     void clear()
     {
-        for (auto &b : buf)
+        for (auto &st : dBuf)
+            for (auto &b : st)
+                std::fill(b.begin(), b.end(), 0.0f);
+        for (auto &b : tBuf)
             std::fill(b.begin(), b.end(), 0.0f);
         std::fill(pre.begin(), pre.end(), 0.0f);
-        std::memset(w, 0, sizeof w);
+        std::memset(dW, 0, sizeof dW);
+        std::memset(tW, 0, sizeof tW);
+        std::memset(lpS, 0, sizeof lpS);
+        std::memset(hpS, 0, sizeof hpS);
         preW = 0;
-        bw = lp[0] = lp[1] = 0.0f;
-        fbL = fbR = 0.0f;
+        bw = 0.0f;
     }
     /* one sample: in (mono), out yl, yr; t60 in seconds, damp in Hz */
     void run(float in, float t60, float damp, float &yl, float &yr)
     {
         const float isr = 1.0f / sr;
-        /* pre-delay ~ 22 ms */
-        int pn = (int)pre.size(), pd = (int)(sr * 0.022f);
+        int pn = (int)pre.size(), pd = (int)(sr * 0.018f);
         pre[(size_t)preW] = in;
         float x = pre[(size_t)((preW - pd + pn) % pn)];
         preW = (preW + 1) % pn;
-        bw += (x - bw) * 0.72f;                              /* the input's bandwidth (a soft top) */
-        x = bw;
-        x = ap(0, x, 0.75f);
-        x = ap(1, x, 0.75f);
-        x = ap(2, x, 0.625f);
-        x = ap(3, x, 0.625f);
-        x = ap(12, x, 0.6f);                                 /* (two more, longer: a hall's denser start) */
-        x = ap(13, x, 0.6f);
-        /* the decay over one half's loop */
-        float loop = (float)(len[4] + len[5] + len[6] + len[7]) * isr;
-        float g = std::pow(10.0f, -1.5f * loop / std::max(t60, 0.1f));   /* (applied twice a half: each half of it) */
-        g = g > 0.985f ? 0.985f : g;
-        float kd = 1.0f - std::exp(-2.0f * PI * damp * isr);
-        mph += 0.62f * isr;
-        if (mph >= 1.0f)
-            mph -= 1.0f;
-        const float ex = (float)EXC * 0.5f;
-        /* left half (fed by the right's end), right half (fed by the left's) */
-        float a = x + fbR * g;
-        a = apMod(4, a, -0.7f, ex * (1.0f + std::sin(2.0f * PI * mph)));
-        a = dly(5, a);
-        lp[0] += (a - lp[0]) * kd;
-        a = ap(6, lp[0] * g, 0.5f);
-        float l2 = dly(7, a);
-        float b = x + fbL * g;
-        b = apMod(8, b, -0.7f, ex * (1.0f + std::cos(2.0f * PI * mph)));
-        b = dly(9, b);
-        lp[1] += (b - lp[1]) * kd;
-        b = ap(10, lp[1] * g, 0.5f);
-        float r2 = dly(11, b);
-        fbL = l2;
-        fbR = r2;
-        /* the taps (Dattorro's table, scaled) */
-        /* the diffused input itself as the hall's early part, the right through one more diffuser (no hole in the
-           first tenth of a second) */
-        float eR = ap(14, x, 0.6f);
-        yl = 0.3f * x + 0.6f * (tap(9, 266) + tap(9, 2974) - tap(10, 1913) + tap(11, 1996) - tap(5, 1990) - tap(6, 187) - tap(7, 1066));
-        yr = 0.3f * eR + 0.6f * (tap(5, 353) + tap(5, 3627) - tap(6, 1228) + tap(7, 2673) - tap(9, 2111) - tap(10, 335) - tap(11, 121));
+        bw += (x - bw) * (1.0f - std::exp(-2.0f * PI * 9000.0f * isr));   /* (the input's top softened) */
+        /* the diffuser */
+        float v[8];
+        for (int c = 0; c < 8; c++)
+            v[c] = (c & 1) ? -bw : bw;
+        for (int s = 0; s < NS; s++) {
+            for (int c = 0; c < 8; c++) {
+                auto &b = dBuf[s][c];
+                int n = (int)b.size(), w = dW[s][c];
+                float o = b[(size_t)((w + 1) % n)];   /* (the oldest: dLen back) */
+                b[(size_t)w] = v[c];
+                dW[s][c] = (w + 1) % n;
+                v[c] = o * flip[s][c];
+            }
+            hadamard(v);
+        }
+        /* the tank */
+        if (t60 != lastT60 || damp != lastDamp) {
+            lastT60 = t60;
+            lastDamp = damp;
+            for (int c = 0; c < 8; c++)
+                gain[c] = std::pow(10.0f, -3.0f * (tLen[c] * isr) / std::max(t60 * 1.35f, 0.1f));   /* (1.35: the damping takes its share of the decay - as long as the old hall by ear) */
+            kLp = 1.0f - std::exp(-2.0f * PI * damp * isr);
+        }
+        const float kHp = 1.0f - std::exp(-2.0f * PI * 40.0f * isr), depth = MOD_MS * 0.0005f * sr;
+        float t[8];
+        for (int c = 0; c < 8; c++) {
+            modPh[c] += modRate[c] * isr;
+            if (modPh[c] >= 1.0f)
+                modPh[c] -= 1.0f;
+            float d = tLen[c] + depth * (1.0f + std::sin(2.0f * PI * modPh[c]));
+            auto &b = tBuf[c];
+            int mask = (int)b.size() - 1;
+            float p = (float)tW[c] - d;
+            int i0 = (int)std::floor(p);
+            float f = p - (float)i0;
+            float a0 = b[(size_t)(i0 & mask)], a1 = b[(size_t)((i0 + 1) & mask)];
+            float o = a0 + (a1 - a0) * f;
+            lpS[c] += (o - lpS[c]) * kLp;                   /* COLOUR: the highs die faster */
+            hpS[c] += (lpS[c] - hpS[c]) * kHp;               /* (and nothing rumbles up) */
+            t[c] = (lpS[c] - hpS[c]) * gain[c];
+        }
+        float out[8];
+        std::memcpy(out, t, sizeof out);
+        hadamard(t);                                     /* (the full mix: every line into every other, evenly) */
+        for (int c = 0; c < 8; c++) {
+            tBuf[c][(size_t)tW[c]] = t[c] + v[c] * 0.6f;
+            tW[c] = (tW[c] + 1) & ((int)tBuf[c].size() - 1);
+        }
+        /* out: a little of the diffused start, the tank's lines split between left and right */
+        float l = out[0] - out[2] + out[4] - out[6] + 0.5f * (out[1] + out[5]);
+        float r = out[1] - out[3] + out[5] - out[7] + 0.5f * (out[2] + out[6]);
+        float el = v[0] + v[3], er = v[1] + v[2];
+        yl = 1.1f * l + 0.44f * el;                        /* (as loud as the old hall: patches keep their balance) */
+        yr = 1.1f * r + 0.44f * er;
     }
 
 private:
-    static constexpr int NB = 15, EXC = 32;
-    static constexpr float SIZE = 1.35f;
-    /* 0-3 input diffusers, 4 moving allpass L, 5 delay L, 6 allpass L, 7 delay L, 8-11 the same for the right, 12-13 two more
-     input diffusers, 14 the right's early diffuser */
-    static constexpr float LEN[NB] = {142, 107, 379, 277, 672, 4453, 1800, 3720, 908, 4217, 2656, 3163, 557, 853, 1201};
-    std::vector<float> buf[NB], pre;
-    int len[NB] = {}, w[NB] = {}, preW = 0;
-    float sr = 44100.0f, bw = 0.0f, lp[2] = {}, fbL = 0.0f, fbR = 0.0f, mph = 0.0f;
+    static constexpr int NS = 4;
+    static constexpr float DIFF_MS[NS] = {7.0f, 11.0f, 17.0f, 26.0f};
+    static constexpr float TANK_MS[8] = {59.3f, 67.9f, 79.1f, 88.7f, 101.3f, 113.9f, 131.7f, 151.1f};
+    static constexpr float MOD_MS = 0.6f;                  /* (each line's length wandering by up to 0.6 ms) */
+    std::vector<float> dBuf[NS][8], tBuf[8], pre;
+    int dLen[NS][8] = {}, dW[NS][8] = {}, tW[8] = {}, preW = 0;
+    float flip[NS][8] = {}, tLen[8] = {}, modRate[8] = {}, modPh[8] = {}, lpS[8] = {}, hpS[8] = {}, gain[8] = {};
+    float sr = 44100.0f, bw = 0.0f, kLp = 1.0f, lastT60 = -1.0f, lastDamp = -1.0f;
 
-    float &at(int i, int back)
+    static void hadamard(float *v)
     {
-        int n = (int)buf[i].size();
-        int p = w[i] - back;
-        while (p < 0)
-            p += n;
-        return buf[i][(size_t)p];
+        for (int h = 1; h < 8; h <<= 1)
+            for (int i = 0; i < 8; i += h * 2)
+                for (int j = i; j < i + h; j++) {
+                    float a = v[j], b = v[j + h];
+                    v[j] = a + b;
+                    v[j + h] = a - b;
+                }
+        for (int i = 0; i < 8; i++)
+            v[i] *= 0.35355339f;                           /* (1 / sqrt 8: energy kept) */
     }
-    void push(int i, float v)
+    static void householder(float *v)
     {
-        buf[i][(size_t)w[i]] = v;
-        w[i] = (w[i] + 1) % (int)buf[i].size();
+        float s = 0.0f;
+        for (int i = 0; i < 8; i++)
+            s += v[i];
+        s *= 0.25f;                                        /* (2 / 8) */
+        for (int i = 0; i < 8; i++)
+            v[i] -= s;
     }
-    float dly(int i, float v)
-    {
-        float y = at(i, len[i]);
-        push(i, v);
-        return y;
-    }
-    float ap(int i, float v, float k)
-    {
-        float z = at(i, len[i]);
-        float u = v + k * z;
-        push(i, u);
-        return z - k * u;
-    }
-    float apMod(int i, float v, float k, float exc)
-    {
-        float d = (float)len[i] + exc;
-        int i0 = (int)d;
-        float f = d - (float)i0, z = at(i, i0) * (1.0f - f) + at(i, i0 + 1) * f;
-        float u = v + k * z;
-        push(i, u);
-        return z - k * u;
-    }
-    float tap(int i, float n) { return at(i, std::max(1, (int)std::lround(n * sr / 29761.0f * SIZE))); }
 };
 
 class Fx
@@ -183,6 +209,12 @@ public:
         dlW = mdW = 0;
         hpS1[0] = hpS1[1] = hpS2[0] = hpS2[1] = 0.0f;
         dsLp[0] = dsLp[1] = 0.0f;
+        std::memset(dsX1, 0, sizeof dsX1);
+        std::memset(dsPre, 0, sizeof dsPre);
+        std::memset(dsPost, 0, sizeof dsPost);
+        std::memset(dsDc, 0, sizeof dsDc);
+        std::memset(osU, 0, sizeof osU);
+        std::memset(osZ, 0, sizeof osZ);
         tail = 0.0f;
     }
     /* the parameters (each block): on, type, mix 0..127, p1 0..255, p2 0..127, synced (delays), the tempo, the
@@ -287,6 +319,8 @@ private:
     int dlN = 1, dlW = 0, mdN = 1, mdW = 0, dlFill = 0, mdFill = 0;   /* fill: samples written since the last clear */
     float lfoPh = 0.0f, ph6[2][6] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f;
     float hpS1[2] = {}, hpS2[2] = {}, dsLp[2] = {}, ringPh = 0.0f;
+    float dsX1[2] = {}, dsPre[2] = {}, dsPost[2] = {}, dsDc[2] = {};          /* the distortion's ADAA and filters */
+    float osU[2][4][2] = {}, osZ[2][4][2] = {}, osC[4][5] = {}, osFor = 0.0f;  /* its 4x oversampling: up and down filters */
     uint32_t seed = 0x13579BDFu;
 
     void clearState()
@@ -476,14 +510,68 @@ private:
             break;
         }
         case FX_DISTORTION: {
+            /* "digital, with an analog character" - voiced like a good analog drive: the highs above about 1.2 kHz
+             * and the lows below about 120 Hz driven less (no fizz, no spiky edges, the bass stays round), an
+             * asymmetric tube-like curve (even harmonics) computed with its antiderivative (ADAA) at four times the
+             * rate (no aliasing hash even at full gain), the DC it makes removed, then TONE */
             float g = 1.0f + std::pow(sP1 / 255.0f, 1.5f) * 60.0f;
             float fc = 800.0f * std::exp2(sP2 / 127.0f * 4.3f);
             float k = 1.0f - std::exp(-2.0f * PI * fc * isr);
             float lvl = 1.0f / (1.0f + 0.35f * std::sqrt(g));
+            const float kPre = 1.0f - std::exp(-2.0f * PI * 1200.0f * isr), kLow = 1.0f - std::exp(-2.0f * PI * 120.0f * isr);
+            const float kDc = 1.0f - std::exp(-2.0f * PI * 12.0f * isr), bias = 0.22f, tb = std::tanh(bias);
+            if (osFor != sr) {                                       /* (the decimation filter, made once per rate) */
+                osFor = sr;
+                const float Qs[4] = {0.5098f, 0.6013f, 0.9000f, 2.5629f};
+                float w = 2.0f * PI * std::min(19000.0f, 0.42f * sr) / (4.0f * sr), cw = std::cos(w), sw = std::sin(w);
+                for (int b = 0; b < 4; b++) {
+                    float al = sw / (2.0f * Qs[b]), a0 = 1.0f + al;
+                    osC[b][0] = (1.0f - cw) * 0.5f / a0; osC[b][1] = (1.0f - cw) / a0; osC[b][2] = osC[b][0];
+                    osC[b][3] = -2.0f * cw / a0; osC[b][4] = (1.0f - al) / a0;
+                }
+            }
+            /* (in double: the difference of two large antiderivatives over a tiny step loses its digits in float -
+             *  that was a fine crackle at high gain, -39 dB; in double it is gone) */
+            auto lc = [](double v) { double a = std::fabs(v); return a + std::log1p(std::exp(-2.0 * a)) - 0.6931471805599453; };   /* log cosh */
+            auto F = [&](double v) { return lc(v + (double)bias) - v * (double)tb; };                                            /* its antiderivative */
             for (int c = 0; c < 2; c++) {
-                float x = softT((c ? x1 : x0) * g);
-                dsLp[c] += (x - dsLp[c]) * k;
-                (c ? yr : yl) = dsLp[c] * lvl * 1.4f;
+                float x = c ? x1 : x0;
+                dsPre[c] += (x - dsPre[c]) * kPre;                   /* (below 1.2 kHz) */
+                dsLp[c] += (x - dsLp[c]) * kLow;                     /* (below 120 Hz) */
+                float hiPart = x - dsPre[c], low = dsLp[c];
+                float vIn = (x - low * 0.55f - hiPart * 0.55f) * g;   /* (the lows less driven, the highs too: a saw's edge stays an edge, not a spike) */
+                float y = 0.0f;
+                for (int j = 1; j <= 4; j++) {                       /* (four times the rate: the clipper's overtones
+                                                                        filtered off before they can fold back) */
+                    float v = j == 1 ? 4.0f * vIn : 0.0f, u;         /* (up: the sample and three zeros, through the same
+                                                                        filter: no images of the input to distort) */
+                    for (int b = 0; b < 4; b++) {
+                        const float *q = osC[b];
+                        float o = q[0] * v + osU[c][b][0];
+                        osU[c][b][0] = q[1] * v - q[3] * o + osU[c][b][1];
+                        osU[c][b][1] = q[2] * v - q[4] * o;
+                        v = o;
+                    }
+                    float dx = v - dsX1[c];
+                    if (std::fabs(dx) > 1e-4f)
+                        u = (float)((F(v) - F(dsX1[c])) / ((double)v - (double)dsX1[c]));
+                    else
+                        u = std::tanh(0.5f * (v + dsX1[c]) + bias) - tb;
+                    dsX1[c] = v;
+                    for (int b = 0; b < 4; b++) {                    /* (8th-order Butterworth at 19 kHz, transposed DF II) */
+                        const float *q = osC[b];
+                        float o = q[0] * u + osZ[c][b][0];
+                        osZ[c][b][0] = q[1] * u - q[3] * o + osZ[c][b][1];
+                        osZ[c][b][1] = q[2] * u - q[4] * o;
+                        u = o;
+                    }
+                    y = u;
+                }
+                y += low * 0.55f * 0.9f;                              /* (the lows' clean share back) */
+                dsDc[c] += (y - dsDc[c]) * kDc;
+                y -= dsDc[c];
+                dsPost[c] += (y - dsPost[c]) * k;                    /* TONE */
+                (c ? yr : yl) = dsPost[c] * lvl * 1.4f;
             }
             break;
         }
