@@ -601,7 +601,7 @@ int main()
             CHECK(rv::rev2FromRaw(rv::rev2ToRaw(FACTORY[i]), back), "hw: no program from the bytes");
             for (int l = 0; l < 2; l++)
                 for (int q = 0; q < NLAYER; q++) {
-                    if (q == L_SEQ_ON)
+                    if (q == L_SEQ_ON || q == L_VCM)   /* (VCM: REEVES' own, a Rev2 has no voice-card control) */
                         continue;
                     int a = FACTORY[i].layer[l][q], b = back.layer[l][q];
                     if (std::abs(a - b) > (q == L_CUTOFF ? 1 : 0) && bad++ < 8)

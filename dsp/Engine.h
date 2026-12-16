@@ -107,7 +107,7 @@ private:
         int layer = -1, note = -1, key = -1;     /* key: the id of what plays it (a key, the arp's, the seq's) */
         bool gate = false, sus = false, stepGate = true;
         float vel = 0.0f, uniDet = 0.0f;
-        float vcmC1 = 0.0f, vcmC2 = 0.0f, vcmCut = 0.0f, vcmRes = 0.0f, vcmEnv = 1.0f, vcmLvl = 1.0f;   /* its VCM card */
+        float vcmC1 = 0.0f, vcmC2 = 0.0f, vcmCut = 0.0f, vcmRes = 0.0f, vcmEnv = 1.0f, vcmLvl = 1.0f, vcmT1 = 0.0f, vcmT2 = 0.0f;   /* its VCM card (T: key follow, cents/octave) */
         float p1 = 60.0f, p2 = 60.0f, t1 = 60.0f, t2 = 60.0f;   /* the oscillators' pitch now, where it glides */
         float gr1 = 0.0f, gr2 = 0.0f;            /* glide speed (semitones a second), 0: none */
         Osc o1, o2;
