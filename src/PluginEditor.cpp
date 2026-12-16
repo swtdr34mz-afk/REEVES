@@ -58,7 +58,7 @@ public:
     static juce::Rectangle<float> capOf(juce::Rectangle<float> r, bool endless = false)
     {
         /* (the Rev2's: a small cap inside a wide printed scale; an encoder has no scale, its cap fills more) */
-        float d = juce::jmin(r.getWidth(), r.getHeight()) * (endless ? 0.80f : 0.62f);
+        float d = juce::jmin(r.getWidth(), r.getHeight()) * (endless ? 0.80f : 0.70f);
         return r.withSizeKeepingCentre(d, d);
     }
     void poll() override
