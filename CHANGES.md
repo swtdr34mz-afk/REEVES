@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New look: the panel is closer to the hardware now and wider, nothing squeezed - mahogany side cheeks, white silkscreen frames, tall fluted knobs with a turned aluminium cap, the display behind glass.
 
 ## 1.10.21
 - Look: the Ko-fi cup has a rim now. <!-- no-announce -->

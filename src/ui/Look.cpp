@@ -87,8 +87,8 @@ void drawKnobScale(juce::Graphics &g, juce::Rectangle<float> r, bool bipolar)
         g.setColour(col::legend);
         for (int i = 0; i <= 10; i++) {
             float a = a0 + (a1 - a0) * (float)i / 10.0f;
-            g.drawLine(Line<float>(c.getPointOnCircumference(R * 0.83f, a), c.getPointOnCircumference(R * (i == 5 && bipolar ? 1.0f : 0.97f), a)),
-                       jmax(1.4f, d * 0.042f));
+            g.drawLine(Line<float>(c.getPointOnCircumference(R * 0.42f, a), c.getPointOnCircumference(R * (i == 5 && bipolar ? 0.95f : 0.91f), a)),
+                       jmax(1.0f, d * 0.024f));   /* (as on the hardware: each tick runs on under the knob, 1/40 of the scale wide) */   /* (the Rev2's: thin, long, printed lines) */
         }
         if (bipolar) {
             g.setFont(font(Face::title, jmax(8.0f, d * 0.2f)));
@@ -297,8 +297,8 @@ void drawSection(juce::Graphics &g, juce::Rectangle<float> r, const juce::String
         p.lineTo(gl, r.getY());
     else
         p.closeSubPath();
-    g.setColour(col::accent);                /* (REEVES' own: the frames in its amber accent, the names white) */
-    g.strokePath(p, PathStrokeType(1.6f));
+    g.setColour(col::legend);                /* (the silkscreen: the frames white, like the names) */
+    g.strokePath(p, PathStrokeType(1.5f));
     if (title.isNotEmpty()) {
         g.setColour(col::legend);
         g.setFont(f);
@@ -570,6 +570,59 @@ void drawScrew(juce::Graphics &g, juce::Point<float> c, float rr)
     g.fillPath(p, AffineTransform::rotation(a).translated(c));
     g.setColour(Colours::white.withAlpha(0.22f));
     g.strokePath(p, PathStrokeType(rr * 0.05f), AffineTransform::rotation(a).translated(c.translated(rr * 0.04f, rr * 0.06f)));
+}
+
+/* a mahogany end cheek (the Rev2's sides): rendered pixel by pixel at the screen's density - the grain's long streaks, a ray fleck here and
+ * there, the oiled finish's soft sheen; its inner edge rounded into shadow */
+void drawWoodCheek(juce::Graphics &g, juce::Rectangle<float> r, bool right, int seed)
+{
+    using namespace juce;
+    const float sc = jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    const int w = jmax(1, (int)std::ceil(r.getWidth() * sc)), h = jmax(1, (int)std::ceil(r.getHeight() * sc));
+    Image img(Image::RGB, w, h, false);
+    auto hsh = [seed](int a, int b) { uint32 x = (uint32)a * 374761393u + (uint32)b * 668265263u + (uint32)seed * 2246822519u;
+                                       x = (x ^ (x >> 13)) * 1274126177u; return (float)((x ^ (x >> 16)) & 0xffff) / 65535.0f; };
+    auto vn = [&](float x, float y) {    /* value noise, smooth */
+        int xi = (int)std::floor(x), yi = (int)std::floor(y);
+        float fx = x - (float)xi, fy = y - (float)yi;
+        fx = fx * fx * (3.0f - 2.0f * fx); fy = fy * fy * (3.0f - 2.0f * fy);
+        float a = hsh(xi, yi), b = hsh(xi + 1, yi), c = hsh(xi, yi + 1), d = hsh(xi + 1, yi + 1);
+        return (a + (b - a) * fx) * (1.0f - fy) + (c + (d - c) * fx) * fy;
+    };
+    auto to8 = [](float c) { return (uint8)jlimit(0, 255, (int)(255.0f * std::pow(jlimit(0.0f, 1.0f, c), 1.0f / 2.2f) + 0.5f)); };
+    {
+        Image::BitmapData bd(img, Image::BitmapData::writeOnly);
+        for (int y = 0; y < h; y++) {
+            const float v = (float)y / sc;
+            for (int x = 0; x < w; x++) {
+                const float u = (float)x / sc, e = right ? u / r.getWidth() : 1.0f - u / r.getWidth();
+                /* the grain: long lines down the cheek, swept into the mahogany's long, nearly straight streaks by a slow warp */
+                float warp = 14.0f * (vn(v * 0.0032f, 3.1f) - 0.5f) + 9.0f * (vn(v * 0.012f, u * 0.03f + 7.0f) - 0.5f)
+                             + 1.2f * (vn(v * 0.08f, u * 0.1f) - 0.5f);
+                float gq = (u + warp) / (3.2f + 3.0f * vn(u * 0.05f + 2.0f, v * 0.004f)) + 0.35f * std::sin(v * 0.009f + (float)seed);
+                float t = gq - std::floor(gq);
+                float late = std::exp(-std::pow((t - 0.78f) / 0.12f, 2.0f));             /* (the dark late wood of each ring) */
+                float figure = vn(u * 0.06f + 11.0f, v * 0.012f);                          /* (the figure: lighter and darker drifts) */
+                float fibre = (vn((u + warp) * 2.5f, v * 0.05f) - 0.5f) * 0.16f;
+                float pq = hsh((int)((u + warp) * 3.4f), (int)(v * 0.16f));
+                float pore = pq > 0.88f ? 0.55f + 0.25f * (pq - 0.88f) / 0.12f : 1.0f;   /* (open pores: many short dark dashes, as on the photos' walnut) */
+                float swirl = vn(u * 0.035f + 4.0f, v * 0.0065f);
+                float k = (0.74f + 0.46f * figure) * (1.0f - 0.24f * late) * (1.0f - 0.25f * std::max(0.0f, swirl - 0.55f) * 2.2f) * (1.0f + fibre * 1.4f) * pore;
+                float rr = 0.235f * k, gg = 0.066f * k, bb = 0.028f * k;   /* (the photos' mahogany: a warm red-brown, oiled, not orange) */
+                /* oiled satin: a soft sheen down the middle; the inner edge rounded over, catching the lamp, then its shadow */
+                float sheen = 0.018f * std::exp(-std::pow((e - 0.55f) / 0.22f, 2.0f)) * (0.6f + 0.4f * vn(v * 0.01f, 5.0f));
+                float edge = e < 0.10f ? 0.55f + 4.5f * e : 1.0f;
+                float lip = std::exp(-std::pow((e - 0.11f) / 0.025f, 2.0f)) * 0.03f;
+                float outer = e > 0.92f ? 1.0f - (e - 0.92f) * 4.0f : 1.0f;
+                float fall = 0.9f + 0.1f * (1.0f - v / r.getHeight());
+                rr = (rr * edge * outer + sheen + lip) * fall;
+                gg = (gg * edge * outer + sheen * 0.8f + lip * 0.85f) * fall;
+                bb = (bb * edge * outer + sheen * 0.6f + lip * 0.7f) * fall;
+                bd.setPixelColour(x, y, Colour(to8(rr), to8(gg), to8(bb)));
+            }
+        }
+    }
+    g.drawImage(img, r, RectanglePlacement::stretchToFit);
 }
 
 void drawWood(juce::Graphics &g, juce::Rectangle<float> r, int seed)

@@ -15,7 +15,7 @@ namespace
 {
 constexpr float KD = 76.0f;                      /* a knob's size */
 constexpr float BW = 38.0f, BH = 21.0f;
-constexpr float FS = 1.32f;                     /* the legends' size, over the base sizes below */
+constexpr float FS = 1.45f;                     /* the legends' size, over the base sizes below */
 constexpr float LS = 15.0f;                     /* an LED list's step */          /* a button's */
 
 /* ------------------------------------------------------------------------------- a knob --- */
@@ -49,15 +49,16 @@ public:
         auto r = getLocalBounds().toFloat();
         float pos = endless ? turned * 0.04f : shownPos;
         pos = endless ? pos - std::floor(pos) : pos;
-        rvart::knobPointer(g, capOf(r), endless ? pos : juce::jlimit(0.0f, 1.0f, pos), endless ? 1.0f : 2.4f / juce::MathConstants<float>::pi,
+        rvart::knobPointer(g, capOf(r, endless), endless ? pos : juce::jlimit(0.0f, 1.0f, pos), endless ? 1.0f : 2.4f / juce::MathConstants<float>::pi,
                            rvart::BLACK, 1 + getX() * 7 + getY() * 131);
     }
     /* the knob itself in its square (the scale round it) */
     bool isEndless() const { return endless; }
     bool isBipolar() const { return bipolar; }
-    static juce::Rectangle<float> capOf(juce::Rectangle<float> r)
+    static juce::Rectangle<float> capOf(juce::Rectangle<float> r, bool endless = false)
     {
-        float d = juce::jmin(r.getWidth(), r.getHeight()) * 0.76f;
+        /* (the Rev2's: a small cap inside a wide printed scale; an encoder has no scale, its cap fills more) */
+        float d = juce::jmin(r.getWidth(), r.getHeight()) * (endless ? 0.80f : 0.70f);
         return r.withSizeKeepingCentre(d, d);
     }
     void poll() override
@@ -324,6 +325,41 @@ class Oled : public juce::Component, public Panel::Live
 {
 public:
     explicit Oled(Panel &p) : panel(p) {}
+    /* over the text: the display behind its glass - the lamp's broad, soft reflection (no hard edges), a little
+     * brighter at the top, the bezel's shadow along the top and down the left, a faint dust near the rim */
+    void paintOverChildren(juce::Graphics &g) override
+    {
+        using namespace juce;
+        auto r = getLocalBounds().toFloat();
+        g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.55f), 0.0f, r.getY(), Colours::transparentBlack, 0.0f, r.getY() + 7.0f, false));
+        g.fillRect(r.withHeight(7.0f));
+        g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.35f), r.getX(), 0.0f, Colours::transparentBlack, r.getX() + 5.0f, 0.0f, false));
+        g.fillRect(r.withWidth(5.0f));
+        ColourGradient sheet(Colours::white.withAlpha(0.075f), r.getX(), r.getY(), Colours::white.withAlpha(0.0f), r.getX(), r.getY() + r.getHeight() * 0.55f, false);
+        g.setGradientFill(sheet);
+        g.fillRect(r);
+        {   /* the lamp (up left): a wide, blurred streak slanting across the glass */
+            Graphics::ScopedSaveState ss(g);
+            g.reduceClipRegion(r.toNearestInt());
+            float cx = r.getX() + r.getWidth() * 0.30f, cy = r.getY() + r.getHeight() * 0.32f;
+            g.addTransform(AffineTransform::rotation(-0.55f, cx, cy));
+            for (int i = 0; i < 6; i++) {
+                float w = r.getWidth() * (0.10f + 0.07f * (float)i);
+                g.setColour(Colours::white.withAlpha(0.012f));
+                g.fillRect(Rectangle<float>(cx - w * 0.5f, cy - r.getHeight() * 1.5f, w, r.getHeight() * 3.0f));
+            }
+        }
+        Random rnd(4711);
+        for (int i = 0; i < 9; i++) {
+            float e = rnd.nextFloat(), x = r.getX() + rnd.nextFloat() * r.getWidth(), y = r.getY() + rnd.nextFloat() * r.getHeight();
+            if (e < 0.5f) x = rnd.nextBool() ? r.getX() + 2.0f + rnd.nextFloat() * 6.0f : r.getRight() - 2.0f - rnd.nextFloat() * 6.0f;
+            else y = rnd.nextBool() ? r.getY() + 2.0f + rnd.nextFloat() * 5.0f : r.getBottom() - 2.0f - rnd.nextFloat() * 5.0f;
+            g.setColour(Colours::white.withAlpha(0.10f + 0.12f * rnd.nextFloat()));
+            g.fillEllipse(x, y, 0.8f + rnd.nextFloat() * 0.6f, 0.8f + rnd.nextFloat() * 0.6f);
+        }
+        g.setColour(Colours::white.withAlpha(0.10f));   /* (the glass's edge catching the lamp at the top) */
+        g.drawLine(r.getX() + 2.0f, r.getY() + 0.5f, r.getRight() - 2.0f, r.getY() + 0.5f, 0.8f);
+    }
     void poll() override
     {
         juce::String s = signature();
@@ -1088,8 +1124,9 @@ void Panel::writeDialog()
 }
 
 /* ------------------------------------------------------------------------------- the build --- */
-/* the panel's places, in the Rev2 desktop module's own layout (its photo's pixels: 1.3 times across, 1.55 down) */
-static float X(float px) { return px * 1.3f; }
+/* the panel's places, in the Rev2 desktop module's own layout (its photo's pixels: 1.3 times across, 1.55 down),
+ * spread 1.12 times wider between the cheeks (42 px) so nothing is squeezed */
+static float X(float px) { return 42.0f + (px * 1.3f - 42.0f) * 1.12f; }
 static float Y(float py) { return py * 1.55f - 22.0f; }
 static juce::Point<float> at(float px, float py) { return {X(px), Y(py)}; }
 
@@ -1440,8 +1477,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     auto face = all.reduced(cheek, 0.0f);
     drawPanelFace(g, face, sc);
     rvart::lampFalloff(g, face);
-    drawMetalCheek(g, all.withWidth(cheek), false, 3);
-    drawMetalCheek(g, all.withLeft((float)W - cheek), true, 4);
+    drawWoodCheek(g, all.withWidth(cheek), false, 3);
+    drawWoodCheek(g, all.withLeft((float)W - cheek), true, 4);
     for (float x : {cheek, (float)W - cheek}) {
         bool left = x < 100.0f;
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.55f), x, 0.0f, Colours::transparentBlack, x + (left ? 12.0f : -12.0f), 0.0f, false));
@@ -1512,11 +1549,11 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     {
         /* MODULATION: its name over a line, as on the module */
         auto f = font(Face::title, 16.5f).withExtraKerningFactor(0.05f);
-        auto r = R(130, 54, 265, 66);
+        auto r = R(130, 46, 265, 58);   /* (clear of the SELECT knob under it) */
         float tw = textWidth(f, "MODULATION");
-        g.setColour(col::accent);
-        g.fillRect(Rectangle<float>(r.getX(), r.getCentreY() - 0.8f, (r.getWidth() - tw) * 0.5f - 6.0f, 1.6f));
-        g.fillRect(Rectangle<float>(r.getCentreX() + tw * 0.5f + 6.0f, r.getCentreY() - 0.8f, (r.getWidth() - tw) * 0.5f - 6.0f, 1.6f));
+        g.setColour(col::legend);
+        g.fillRect(Rectangle<float>(r.getX(), r.getCentreY() - 0.75f, (r.getWidth() - tw) * 0.5f - 9.0f, 1.5f));
+        g.fillRect(Rectangle<float>(r.getCentreX() + tw * 0.5f + 9.0f, r.getCentreY() - 0.75f, (r.getWidth() - tw) * 0.5f - 9.0f, 1.5f));
         g.setColour(col::legend);
         g.setFont(f);
         g.drawText("MODULATION", r, Justification::centred, false);
@@ -1636,9 +1673,6 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             under(xs[i + 1], 448, bot[i]);
     }
     /* the screws, the sheet's edge, and a few years of use over it all (worn round the knobs played most) */
-    for (float x : {60.0f, (float)W - 60.0f})
-        for (float y : {12.0f, (float)H - 12.0f})
-            drawScrew(g, {x, y}, 6.0f);
     drawPanelEdge(g, face);
     std::vector<Rectangle<float>> keepOut;
     for (auto *c : getChildren())
@@ -1655,7 +1689,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         if (auto *kn = dynamic_cast<Knob *>(c)) {
             if (!kn->isEndless())
                 drawKnobScale(g, b, kn->isBipolar());
-            rvart::knobBody(g, Knob::capOf(b), seed++, rvart::BLACK);
+            rvart::knobBody(g, Knob::capOf(b, kn->isEndless()), seed++, rvart::BLACK);
         }
         else if (dynamic_cast<Btn *>(c) != nullptr)
             rvart::buttonBody(g, Btn::capOf(b), 1, false, seed++);
@@ -1796,7 +1830,7 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     help.withManual(kManual, juce::String::fromUTF8("REEVES"));
     addAndMakeVisible(help);
-    help.kofiNear(0.0f, 1.25f);   // the Ko-fi button's own place (it touched the panel beside the ?)
+    help.kofiNear(1.3f, 0.0f);   // the Ko-fi button right of the ? (both over the name)
     help.withZoom();
     help.onChange = [this] { zoom.setSections(swtd::HelpSettings::zoom() ? ReevesPanel::zoomSections() : std::vector<szoom::Section>()); };
     placeHelp();
@@ -1827,10 +1861,12 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     }
 }
 
-/* the "?": right beside the PHONE button, the same place in every plugin */
+/* the "?" and Ko-fi: over the name, right */
 void ReevesEditor::placeHelp()
 {
-    help.placeBesidePhone(juce::Rectangle<float>(44.0f, 26.0f).withCentre(at(468, 145)), (float)ReevesPanel::W, (float)ReevesPanel::H);
+    /* over the name, right: the Ko-fi button's right edge on the name's, both midway between the top edge and the name */
+    const float W = (float)ReevesPanel::W, H = (float)ReevesPanel::H, d = 23.0f, right = X(1194.0f), cy = 38.0f;
+    help.place((right - d * 0.5f - 1.3f * d) / W, cy / H, d / W);
 }
 
 /* HW LINK: under the name, between the 8 / 16 VOICES line (y 110) and the tag (from y 136), centred on the name */
@@ -1839,7 +1875,7 @@ void ReevesEditor::placeHw()
     if (hwButton == nullptr)
         return;
     const float w = (float)getWidth(), h = (float)getHeight(), bh = h * 20.0f / (float)ReevesPanel::H;
-    const float cx = w * (1125.0f * 1.3f) / (float)ReevesPanel::W, cy = h * (126.0f * 1.55f - 22.0f) / (float)ReevesPanel::H;
+    const float cx = w * X(1125.0f) / (float)ReevesPanel::W, cy = h * Y(126.0f) / (float)ReevesPanel::H;
     hwButton->setBounds(juce::Rectangle<float>(bh * 4.6f, bh).withCentre({cx, cy}).toNearestInt());
     hwButton->toFront(false);
 }
