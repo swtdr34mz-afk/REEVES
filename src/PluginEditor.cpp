@@ -1828,7 +1828,7 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     help.withManual(kManual, juce::String::fromUTF8("REEVES"));
     addAndMakeVisible(help);
-    help.kofiNear(0.0f, 1.25f);   // the Ko-fi button's own place (it touched the panel beside the ?)
+    help.kofiNear(1.3f, 0.0f);   // the Ko-fi button right of the ? (both over the name)
     help.withZoom();
     help.onChange = [this] { zoom.setSections(swtd::HelpSettings::zoom() ? ReevesPanel::zoomSections() : std::vector<szoom::Section>()); };
     placeHelp();
@@ -1862,7 +1862,9 @@ ReevesEditor::ReevesEditor(ReevesProcessor &p) : AudioProcessorEditor(&p), proc(
 /* the "?": right beside the PHONE button, the same place in every plugin */
 void ReevesEditor::placeHelp()
 {
-    help.placeBesidePhone(juce::Rectangle<float>(44.0f, 26.0f).withCentre(at(468, 145)), (float)ReevesPanel::W, (float)ReevesPanel::H);
+    /* over the name, right: the Ko-fi button's right edge on the name's, both midway between the top edge and the name */
+    const float W = (float)ReevesPanel::W, H = (float)ReevesPanel::H, d = 23.0f, right = 1552.0f, cy = 38.0f;
+    help.place((right - d * 0.5f - 1.3f * d) / W, cy / H, d / W);
 }
 
 /* HW LINK: under the name, between the 8 / 16 VOICES line (y 110) and the tag (from y 136), centred on the name */
