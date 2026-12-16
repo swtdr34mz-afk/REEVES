@@ -7,7 +7,6 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- Sound: the effects voiced like the vintage units they stand for - the BBD delay's echoes get darker the longer the time and breathe with a faint hiss, the chorus and flangers have a bucket-brigade's warmth, FLANGER 2 has no feedback (as on the original) and both flangers now flange at full MIX, the MST phaser has Oberheim's smooth swirl, the ring mod an analog multiplier's edge.
 - Sound: the DISTORTION rebuilt - tube-like and asymmetric, the bass kept round and the highs without fizz, computed at four times the rate so even full gain stays clean of digital hash.
 
 ## 1.10.21
