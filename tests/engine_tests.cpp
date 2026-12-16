@@ -632,6 +632,28 @@ int main()
             std::vector<float> R = L;
             f.process(L.data(), R.data(), (int)L.size());
         };
+        /* reverb: a click becomes a dense wash quickly (echo density at 30 ms, normalised: noise is 1), and it
+         * decays (no blow-up at the longest time) */
+        {
+            std::vector<float> L((size_t)(sr * 3.0f), 0.0f);
+            L[0] = 1.0f;
+            run(FX_REVERB, 255, 127, L);
+            auto dens = [&](float t) {
+                size_t a = (size_t)(t * sr), w = (size_t)(0.02f * sr);
+                double e = 0;
+                for (size_t i = a; i < a + w; i++) e += L[i] * L[i];
+                double sd = std::sqrt(e / (double)w);
+                int c = 0;
+                for (size_t i = a; i < a + w; i++) c += std::fabs(L[i]) > sd;
+                return (double)c / (double)w / 0.3173;
+            };
+            double d30 = dens(0.03f), e1 = 0, e2 = 0;
+            for (size_t i = (size_t)(0.2f * sr); i < (size_t)(0.4f * sr); i++) e1 += L[i] * L[i];
+            for (size_t i = (size_t)(2.6f * sr); i < (size_t)(2.8f * sr); i++) e2 += L[i] * L[i];
+            std::printf("  fx: reverb density at 30 ms %.2f, 0.3 -> 2.7 s %.1f dB\n", d30, 10.0 * std::log10(e2 / e1));
+            CHECK(d30 > 0.6, "fx: the reverb starts grainy (%.2f)", d30);
+            CHECK(e2 < e1 && std::isfinite(e2), "fx: the reverb does not decay");
+        }
         /* distortion: no crackle on the plateaus - a slow 5 Hz sine at full gain; where the output sits on its
          * clipped top it must be smooth (the antiderivative's digits: a float version crackled at -39 dB) */
         {
