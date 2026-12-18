@@ -96,6 +96,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           v="${GITHUB_REF_NAME#v}"
+          case "$v" in *.*.*) ;; *) v="$v.0" ;; esac   # (the MPC SDK wants X.Y.Z; the plugin versions have two numbers)
           sed -i -E "s/\"version\": \"[^\"]*\"/\"version\": \"$v\"/" mpc/plugin/plugin.json
           grep '"version"' mpc/plugin/plugin.json
       - name: build (native, arm32, arm64)
@@ -123,6 +124,7 @@ jobs:
       - name: catalog zips (per CPU) and the SDK zip
         run: |
           v=$(python3 -c "import json; print(json.load(open('mpc/plugin/plugin.json'))['version'])")
+          case "$v" in *.*.*) ;; *) v="$v.0" ;; esac
           python3 openmpc/tools/sdk_release.py "mpc/build/REEVES/build/swtdr34mz - VST - REEVES" --version "$v" \
             --id reeves --repo swtdr34mz-afk/REEVES --license MPL-2.0 -o dist
           cp REEVES-MPC.zip "dist/REEVES-$v-mpc-sdk.zip"
