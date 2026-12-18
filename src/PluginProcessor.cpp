@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (REEVES) */
 #include "PluginProcessor.h"
+#include "SwtdGesture.h"
 #include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "SwtdWelcome.h"
@@ -143,16 +144,16 @@ void ReevesProcessor::setValue(int l, int p, int v)
 {
     auto *q = lparam[l][p];
     v = juce::jlimit(LAYER[p].lo, LAYER[p].hi, v);
-    q->beginChangeGesture();
+    swtd::gestureBegin(q);
     q->setValueNotifyingHost(q->convertTo0to1((float)v));
-    q->endChangeGesture();
+    swtd::gestureEnd(q);
 }
 void ReevesProcessor::setProgValue(int p, int v)
 {
     auto *q = pparam[p];
-    q->beginChangeGesture();
+    swtd::gestureBegin(q);
     q->setValueNotifyingHost(q->convertTo0to1((float)juce::jlimit(PROGRAM[p].lo, PROGRAM[p].hi, v)));
-    q->endChangeGesture();
+    swtd::gestureEnd(q);
 }
 
 void ReevesProcessor::command(Cmd c, int layer, int a, int b, int v)
