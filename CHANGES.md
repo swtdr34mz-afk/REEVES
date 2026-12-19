@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.3
 - Init Patch: OSC MIX starts all the way at osc 1, so the init sound is one clean oscillator instead of two phasing
 
 ## 2.2
