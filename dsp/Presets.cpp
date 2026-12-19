@@ -698,6 +698,8 @@ Program initPatch()
     Program p;
     programInit(p);
     std::snprintf(p.name, NAME_LEN, "Init Patch");
+    for (auto &L : p.layer)                      /* one oscillator: OSC MIX all the way to osc 1 (two at the same pitch phase) */
+        L[L_OSC_MIX] = 0;
     return p;
 }
 /* the three to learn from: MIDNIGHT ENGINE (pad), COLD FUSION BRASS (poly), SUBWAY PRESSURE (bass) */
