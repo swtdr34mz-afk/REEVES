@@ -89,6 +89,7 @@ int main()
 
     /* the factory: INIT PATCH + three SIGNATURE sounds; the old programs kept as LEGACY */
     CHECK(NFACTORY == 4 && std::strcmp(FACTORY[0].name, "Init Patch") == 0, "factory: %d, first %s", NFACTORY, FACTORY[0].name);
+    CHECK(FACTORY[0].layer[0][L_OSC_MIX] == 0 && FACTORY[0].layer[1][L_OSC_MIX] == 0, "the init patch plays osc 1 alone");
     CHECK(NLEGACY > 16, "legacy: %d", NLEGACY);
     std::vector<Program> ALL(FACTORY, FACTORY + NFACTORY);
     ALL.insert(ALL.end(), LEGACY, LEGACY + NLEGACY);
