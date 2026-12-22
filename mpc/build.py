@@ -63,6 +63,9 @@ def main():
         shutil.copy2(os.path.join(HERE, "plugin", "src", f), os.path.join(src, f))
     for f in ENGINE:
         shutil.copy2(os.path.join(ROOT, f), os.path.join(src, os.path.basename(f)))
+    shared = os.path.join(proj, "common")   # (dsp/ takes its echo from the submodule common/)
+    os.makedirs(shared, exist_ok=True)
+    shutil.copy2(os.path.join(ROOT, "common", "swtd_delay.h"), os.path.join(shared, "swtd_delay.h"))
 
     argv = [sys.executable, sdk_build, proj, "--target", a.target]
     if a.toolchain:
