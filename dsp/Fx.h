@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstring>
 #include <vector>
+#include "../common/swtd_delay.h"
 
 namespace rv
 {
@@ -312,6 +313,7 @@ private:
     bool init = false, wantOn = false, on = false, synced = false;
     int wantType = FX_DDL_STEREO, type = FX_DDL_STEREO;
     float tMix = 0, tP1 = 0, tP2 = 0, sMix = 0, sP1 = 0, sP2 = 0, xf = 0, bpm = 120, trackHz = 0, tail = 0;
+    float dlDip = 1.0f;
     float dlTime[2] = {0.25f, 0.25f};     /* the delay's time, gliding (seconds) */
 
     std::vector<float> dl[2], md[2];
@@ -371,7 +373,9 @@ private:
             float t = delaySeconds();
             float kt = type == FX_BBD ? 0.00012f : 0.00035f;       /* the time glides (a tape's bend, no click) */
             kt = 1.0f - std::pow(1.0f - kt, 44100.0f * isr);
-            dlTime[0] += (t - dlTime[0]) * kt;
+            float dGain = 1.0f;
+            if (type != FX_BBD) dGain = swtd_dl_move(&dlTime[0], &dlDip, t, kt, isr, sr);   /* (a jump dips and is there: no chirp, no bent echo) */
+            else dlTime[0] += (t - dlTime[0]) * kt;
             float fb = minf(sP2 / 127.0f * 1.02f, 0.98f);
             float d = dlTime[0] * sr;
             if (type == FX_BBD) {                                  /* a wobble, as a BBD's clock drifts */
@@ -384,13 +388,13 @@ private:
             /* the echoes' tone, measured: a low-pass at about 7.5 kHz (mono), 5.6 kHz (DDL), 5.9 kHz (BBD) */
             const float eck = 1.0f - std::exp(-2.0f * PI * (type == FX_DELAY_MONO ? 7500.0f : type == FX_DDL_STEREO ? 5600.0f : 5900.0f) * isr);
             if (type == FX_DELAY_MONO) {
-                float in = 0.5f * (x0 + x1), y = rd(dl[0], dlN, dlW, d);
+                float in = 0.5f * (x0 + x1), y = rd(dl[0], dlN, dlW, d) * dGain;
                 bbdLp[0] += (y - bbdLp[0]) * eck;
                 y = bbdLp[0];
                 dl[0][(size_t)dlW] = in + softT(y * fb);
                 yl = yr = y;
             } else if (type == FX_DDL_STEREO) {                     /* ping-pong */
-                float a = rd(dl[0], dlN, dlW, d), b = rd(dl[1], dlN, dlW, d);
+                float a = rd(dl[0], dlN, dlW, d) * dGain, b = rd(dl[1], dlN, dlW, d) * dGain;
                 bbdLp[0] += (a - bbdLp[0]) * eck;
                 bbdLp[1] += (b - bbdLp[1]) * eck;
                 a = bbdLp[0];
