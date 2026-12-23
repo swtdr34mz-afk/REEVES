@@ -422,13 +422,10 @@ private:
         case FX_FLANGER1:
         case FX_FLANGER2: {
             float rate;
-            if (type == FX_CHORUS) {                                /* (measured: 0.045 / 0.52 / 1.84 / 3.16 / 3.66 Hz at
-                                                                       0 / 25 / 50 / 75 / 100 %) */
-                static const float HZ[5] = {0.045f, 0.52f, 1.84f, 3.16f, 3.66f};
-                float x = clampf(sP1 / 255.0f, 0.0f, 1.0f) * 4.0f;
-                int i = x >= 3.0f ? 3 : (int)x;
-                rate = HZ[i] * std::pow(HZ[i + 1] / HZ[i], x - (float)i);
-            } else
+            if (type == FX_CHORUS)                                  /* (measured on a Rev2, its display read from 25 to 88:
+                                                                       a straight line, 0.015 Hz a step) */
+                rate = maxf(0.045f, CHORUS_HZ * sP1);
+            else
                 rate = 0.02f + std::pow(sP1 / 255.0f, 2.0f) * 6.0f;
             float depth = sP2 / 127.0f;
             lfoPh += rate * isr;
@@ -439,9 +436,10 @@ private:
             md[1][(size_t)mdW] = x1 + (type != FX_CHORUS ? fbS[1] : 0.0f);
             if (type == FX_CHORUS) {
                 /* the Rev2's chorus, measured: a triangle, left and right 180 degrees apart, the depth a straight line
-                 * (8.8 ms peak to peak at full); the base delay (8 ms) not measured */
+                 * (0.14 ms peak to peak a step, read at 27 and 48); the base delay is not measured: 9 ms, just enough
+                 * for the full depth */
                 float tri = lfoPh < 0.5f ? 2.0f * lfoPh : 2.0f - 2.0f * lfoPh;
-                float base = 0.008f * sr, sw = 0.0088f * depth * sr;
+                float base = 0.009f * sr, sw = CHORUS_DEPTH * depth * sr;
                 yl = rd(md[0], mdN, mdW, base + sw * (tri - 0.5f));
                 yr = rd(md[1], mdN, mdW, base + sw * (0.5f - tri));
             } else {

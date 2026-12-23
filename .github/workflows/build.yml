@@ -57,6 +57,7 @@ jobs:
           # a private repo builds no Mac (its minutes cost money; public builds are free)
           if [ "${{ github.event.repository.private }}" = "true" ]; then WANT_MAC=false; ONLY_MAC=false; echo "private repo: no Mac"; fi
           if [ "$ONLY_MAC" = true ]; then m="[{\"os\": \"$MAC_RUNNER\", \"name\": \"macOS\"}]"
+          elif [ "${{ contains(github.event.pull_request.labels.*.name, 'test') }}" = true ]; then WANT_MAC=false; m='[{"os": "windows-latest", "name": "Windows"}]'   # (a version to listen to: Windows alone)
           elif [ "$WANT_MAC" = true ]; then m="[{\"os\": \"windows-latest\", \"name\": \"Windows\"},{\"os\": \"$MAC_RUNNER\", \"name\": \"macOS\"},{\"os\": \"ubuntu-22.04\", \"name\": \"Linux\"}]"
           else m='[{"os": "windows-latest", "name": "Windows"}, {"os": "ubuntu-22.04", "name": "Linux"}]'; fi
           echo "matrix=$m" >> "$GITHUB_OUTPUT"; echo "mac=$WANT_MAC" >> "$GITHUB_OUTPUT"; echo "$m"

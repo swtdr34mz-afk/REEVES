@@ -3,6 +3,7 @@
 #include "Rev2Syx.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace rv
@@ -57,9 +58,7 @@ void layerFrom(const uint8_t *b, int16_t *L, SeqData &s)
     set(L_GLIDE, b[19]);
     set(L_PB_RANGE, b[20]);
     set(L_SLOP, b[21]);
-    /* the Rev2's cutoff is a note (a semitone a step, 60 = 261.6 Hz); REEVES's spreads 0..164 over ten octaves from
-     * 20 Hz: the same frequency */
-    set(L_CUTOFF, std::clamp((int)std::lround(((float)b[22] - 15.487f) / (12.0f * 10.0f / 164.0f)), 0, 164));
+    set(L_CUTOFF, b[22]);                 /* (the engine counts as the Rev2 does: CUT_HZ0) */
     set(L_RESO, b[23]);
     set(L_KEYAMT, b[24]);
     set(L_AUDIOMOD, b[25]);
@@ -101,10 +100,10 @@ void layerFrom(const uint8_t *b, int16_t *L, SeqData &s)
         bip(ctl[k][0], b[101 + 2 * k]);
         dst(ctl[k][1], b[102 + 2 * k]);
     }
-    set(L_SEQ_D1, b[111]);
-    set(L_SEQ_D2, b[112]);
-    set(L_SEQ_D3, b[113]);
-    set(L_SEQ_D4, b[114]);
+    dst(L_SEQ_D1, b[111]);               /* (the gated sequencer's tracks use the Rev2's destination list too) */
+    dst(L_SEQ_D2, b[112]);
+    dst(L_SEQ_D3, b[113]);
+    dst(L_SEQ_D4, b[114]);
     /* the Rev2's effect 0 is OFF; its 1..13 are REEVES' 13 */
     if (b[115] == 0) {
         set(L_FX_ON, 0);
@@ -190,7 +189,7 @@ void layerTo(const int16_t *L, const SeqData &s, uint8_t *b)
     put(19, L[L_GLIDE]);
     put(20, L[L_PB_RANGE]);
     put(21, L[L_SLOP]);
-    put(22, std::min(164, (int)std::lround((float)L[L_CUTOFF] * (12.0f * 10.0f / 164.0f) + 15.487f)));
+    put(22, L[L_CUTOFF]);
     put(23, L[L_RESO]);
     put(24, L[L_KEYAMT]);
     put(25, L[L_AUDIOMOD]);
@@ -230,10 +229,10 @@ void layerTo(const int16_t *L, const SeqData &s, uint8_t *b)
         put(101 + 2 * k, L[ctl[k][0]] + 127);
         dst(102 + 2 * k, L[ctl[k][1]]);
     }
-    put(111, L[L_SEQ_D1]);
-    put(112, L[L_SEQ_D2]);
-    put(113, L[L_SEQ_D3]);
-    put(114, L[L_SEQ_D4]);
+    dst(111, L[L_SEQ_D1]);
+    dst(112, L[L_SEQ_D2]);
+    dst(113, L[L_SEQ_D3]);
+    dst(114, L[L_SEQ_D4]);
     put(115, L[L_FX_TYPE] + 1);
     put(116, L[L_FX_ON]);
     put(117, L[L_FX_MIX]);
@@ -278,9 +277,12 @@ bool sameSound(const Program &a, const Program &b)
 }
 } // namespace
 
-void rev2ToProgram(const uint8_t *raw, Program &p)
+void rev2ToProgram(const uint8_t *raw2046, Program &p)
 {
     programInit(p);
+    /* layer B's sequence is read up to byte 2047, two past the program's end (2046): those two are zero */
+    uint8_t raw[2 * LAYER_B] = {};
+    std::memcpy(raw, raw2046, RAW);
     for (int l = 0; l < 2; l++)
         layerFrom(raw + (l ? LAYER_B : 0), p.layer[l], p.seq[l]);
     p.prog[G_LAYER_MODE] = (int16_t)std::clamp((int)raw[231], PROGRAM[G_LAYER_MODE].lo, PROGRAM[G_LAYER_MODE].hi);
@@ -293,7 +295,7 @@ void rev2ToProgram(const uint8_t *raw, Program &p)
     }
     while (n > 0 && name[n - 1] == ' ')
         name[--n] = 0;
-    std::memcpy(p.name, n ? name : "Rev2 Program", NAME_LEN);
+    std::snprintf(p.name, NAME_LEN, "%s", n ? name : "Rev2 Program");
     p.name[NAME_LEN - 1] = 0;
 }
 
@@ -344,7 +346,7 @@ bool rev2FromRaw(const std::vector<uint8_t> &raw, Program &p)
 
 std::vector<uint8_t> rev2ToRaw(const Program &p, const std::vector<uint8_t> *base)
 {
-    std::vector<uint8_t> raw(RAW, 0);
+    std::vector<uint8_t> raw(2 * LAYER_B, 0);   /* (layer B's sequence runs two bytes past the program: cut at the end) */
     if (base && base->size() >= (size_t)RAW)
         std::copy(base->begin(), base->begin() + RAW, raw.begin());
     const std::vector<uint8_t> kept = raw;
@@ -376,6 +378,7 @@ std::vector<uint8_t> rev2ToRaw(const Program &p, const std::vector<uint8_t> *bas
                 raw[(size_t)i] = mine;
         }
     }
+    raw.resize(RAW);
     return raw;
 }
 } // namespace rv

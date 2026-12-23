@@ -142,7 +142,7 @@ int main()
         programInit(p);
         p.layer[0][L_O1_SHAPE] = p.layer[0][L_O2_SHAPE] = SH_OFF;
         p.layer[0][L_RESO] = 127;
-        p.layer[0][L_CUTOFF] = 90;
+        p.layer[0][L_CUTOFF] = 30;             /* (90 on note 60: KEY AMOUNT counts from note 0) */
         p.layer[0][L_KEYAMT] = 64;
         p.layer[0][L_NOISE] = 2;
         e.setProgram(p);
@@ -151,31 +151,85 @@ int main()
         std::printf("  self-oscillation: peak %.2f rms %.3f\n", a.peak, a.rms);
         CHECK(a.rms > 0.02f, "the 4-pole does not self-oscillate (rms %.4f)", a.rms);
     }
-    /* ... and only at the very top (measured on the Rev2: at 90 % it still needs something to ring) */
+    /* ... and not at half resonance (measured on the Rev2: it sings at 110, not at 63) */
     {
         Engine e;
         e.prepare(44100.0);
         Program p;
         programInit(p);
         p.layer[0][L_O1_SHAPE] = p.layer[0][L_O2_SHAPE] = SH_OFF;
-        p.layer[0][L_RESO] = 114;
-        p.layer[0][L_CUTOFF] = 90;
+        p.layer[0][L_RESO] = 63;
+        p.layer[0][L_CUTOFF] = 30;
         p.layer[0][L_KEYAMT] = 64;
         p.layer[0][L_NOISE] = 2;
         e.setProgram(p);
         e.noteOn(60, 1.0f);
         run(e, 44100);
         Stats a = run(e, 44100);
-        std::printf("  resonance 90 %%: rms %.4f\n", a.rms);
-        CHECK(a.rms < 0.01f, "the 4-pole sings already at 90 %% (rms %.4f)", a.rms);
+        std::printf("  resonance 63: rms %.4f\n", a.rms);
+        CHECK(a.rms < 0.01f, "the 4-pole sings already at resonance 63 (rms %.4f)", a.rms);
     }
-    /* the filter envelope's attack takes the Rev2's measured time (50 %: 366 ms) */
+    /* ... but at 110 it does, at the cutoff's frequency: a semitone a step, 84 is middle C (measured on the Rev2) */
     {
         Engine e;
         e.prepare(48000.0);
         Program p;
         programInit(p);
-        p.layer[0][L_CUTOFF] = 0;
+        p.layer[0][L_O1_SHAPE] = p.layer[0][L_O2_SHAPE] = SH_OFF;
+        p.layer[0][L_RESO] = 110;
+        p.layer[0][L_CUTOFF] = 84;
+        p.layer[0][L_NOISE] = 2;
+        e.setProgram(p);
+        e.noteOn(60, 1.0f);
+        run(e, 48000);
+        std::vector<float> L(48000), R(48000);
+        e.render(L.data(), R.data(), 48000);
+        int ups = 0;
+        double sq = 0.0;
+        for (int i = 1; i < 48000; i++) {
+            ups += L[i - 1] < 0.0f && L[i] >= 0.0f;
+            sq += (double)L[i] * L[i];
+        }
+        std::printf("  resonance 110, cutoff 84: %d Hz, rms %.4f\n", ups, std::sqrt(sq / 48000.0));
+        CHECK(std::sqrt(sq / 48000.0) > 0.02 && ups > 247 && ups < 278, "the whistle at cutoff 84: %d Hz", ups);
+    }
+    /* KEY AMOUNT counts from note 0, ENV AMOUNT opens 1.26 semitone a step (both measured on the Rev2): each brings the
+     * whistle from below to 84, middle C */
+    for (int which = 0; which < 2; which++) {
+        Engine e;
+        e.prepare(48000.0);
+        Program p;
+        programInit(p);
+        p.layer[0][L_O1_SHAPE] = p.layer[0][L_O2_SHAPE] = SH_OFF;
+        p.layer[0][L_RESO] = 110;
+        p.layer[0][L_NOISE] = 2;
+        if (which == 0) {
+            p.layer[0][L_CUTOFF] = 24;         /* (+ 60 of note 60) */
+            p.layer[0][L_KEYAMT] = 64;
+        } else {
+            p.layer[0][L_CUTOFF] = 34;         /* (+ 40 x 1.26, the envelope held at its top) */
+            p.layer[0][L_FENV_AMT] = 40;
+            p.layer[0][L_FSUS] = 127;
+        }
+        e.setProgram(p);
+        e.noteOn(60, 1.0f);
+        run(e, 48000);
+        std::vector<float> L(48000), R(48000);
+        e.render(L.data(), R.data(), 48000);
+        int ups = 0;
+        for (int i = 1; i < 48000; i++)
+            ups += L[i - 1] < 0.0f && L[i] >= 0.0f;
+        const char *what = which == 0 ? "key amount" : "env amount";
+        std::printf("  %s to cutoff 84: %d Hz\n", what, ups);
+        CHECK(ups > 247 && ups < 278, "%s: the whistle at %d Hz", what, ups);
+    }
+    /* the filter envelope's attack takes the Rev2's measured time (ATTACK 64: at the top in 0.63 s) */
+    {
+        Engine e;
+        e.prepare(48000.0);
+        Program p;
+        programInit(p);
+        p.layer[0][L_CUTOFF] = 40;             /* (about 20 Hz) */
         p.layer[0][L_RESO] = 0;
         p.layer[0][L_FENV_AMT] = 40;           /* (38 semitones: up to about 185 Hz) */
         p.layer[0][L_FATT] = 64;
@@ -421,13 +475,13 @@ int main()
             CHECK(got[0].bank == 2 && got[0].number == 5, "rev2 syx: place");
             CHECK(std::string(p.name) == "Test Patch", "rev2 syx: name '%s'", p.name);
             CHECK(A[L_O1_FREQ] == 36 && A[L_O1_FINE] == 10 && A[L_O1_SHAPE] == 4 && A[L_SYNC] == 1, "rev2 syx: osc");
-            CHECK(A[L_CUTOFF] == 116 && A[L_RESO] == 64 && A[L_FENV_AMT] == 73, "rev2 syx: filter");
+            CHECK(A[L_CUTOFF] == 100 && A[L_RESO] == 64 && A[L_FENV_AMT] == 73, "rev2 syx: filter");
             CHECK(A[L_LFO1 + LFO_FREQ] == 80 && A[L_LFO1 + LFO_DEST] == 12, "rev2 syx: lfo");
             CHECK(A[L_MOD1 + MOD_SRC] == 13 && A[L_MOD1 + MOD_AMT] == -100 && A[L_MOD1 + MOD_DST] == 3, "rev2 syx: mod");
             CHECK(A[L_FX_ON] == 1 && A[L_FX_TYPE] == FX_REVERB, "rev2 syx: fx");
             CHECK(A[L_UNI_MODE] == 17 && A[L_SEQ_TYPE] == ST_POLY && A[L_SEQ_ON] == 0, "rev2 syx: unison, seq");
             CHECK(p.prog[G_LAYER_MODE] == LM_SPLIT && p.prog[G_SPLIT_POINT] == 64, "rev2 syx: split");
-            CHECK(p.layer[1][L_CUTOFF] == 0, "rev2 syx: layer B");
+            CHECK(p.layer[1][L_CUTOFF] == 7, "rev2 syx: layer B");
             CHECK(p.seq[0].gated[0][0] == 30 && p.seq[0].gated[0][1] == GSEQ_RESET, "rev2 syx: gated");
             CHECK(p.seq[0].note[0][0] == 62 && p.seq[0].vel[0][0] == 100 && p.seq[0].note[1][0] == PN_TIE &&
                       p.seq[0].length == 2, "rev2 syx: poly seq");
@@ -593,8 +647,7 @@ int main()
         CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
         CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
     }
-    /* the hardware link: every factory program into a Rev2's bytes and back is the same program (the cutoff within
-     * one of its steps: the Rev2 counts semitones); over a Rev2's own bytes nothing REEVES does not change moves */
+    /* the hardware link: every factory program into a Rev2's bytes and back is the same program; over a Rev2's own bytes nothing REEVES does not change moves */
     {
         int bad = 0;
         for (int i = 0; i < NFACTORY; i++) {
@@ -605,7 +658,7 @@ int main()
                     if (q == L_SEQ_ON || q == L_VCM)   /* (VCM: REEVES' own, a Rev2 has no voice-card control) */
                         continue;
                     int a = FACTORY[i].layer[l][q], b = back.layer[l][q];
-                    if (std::abs(a - b) > (q == L_CUTOFF ? 1 : 0) && bad++ < 8)
+                    if (a != b && bad++ < 8)
                         std::printf("  hw: %s layer %d param %d: %d -> %d\n", FACTORY[i].name, l, q, a, b);
                 }
         }
@@ -655,6 +708,29 @@ int main()
             CHECK(d30 > 0.6, "fx: the reverb starts grainy (%.2f)", d30);
             CHECK(e2 < e1 && std::isfinite(e2), "fx: the reverb does not decay");
         }
+        /* the chorus: a ramp in, the output tells the delay; the Rev2's measured rate and depth */
+        for (auto &c : {std::pair<int, int>{50, 48}, {88, 27}, {88, 127}}) {
+            std::vector<float> L((size_t)(sr * 5.0f));
+            for (size_t i = 0; i < L.size(); i++) L[i] = (float)i;
+            run(FX_CHORUS, c.first, c.second, L);
+            float lo = 1e9f, hi = -1e9f;
+            std::vector<float> d(L.size());
+            for (size_t i = (size_t)(0.5f * sr); i < L.size(); i++) {
+                d[i] = ((float)i - L[i]) / sr * 1000.0f;
+                lo = std::min(lo, d[i]), hi = std::max(hi, d[i]);
+            }
+            int up = 0;
+            size_t first = 0, last = 0;
+            for (size_t i = (size_t)(0.5f * sr) + 1; i < L.size(); i++)
+                if (d[i - 1] < 9.0f && d[i] >= 9.0f && i - last > (size_t)(0.1f * sr)) {
+                    if (!up++) first = i;
+                    last = i;
+                }
+            double hz = (up - 1) * (double)sr / (double)(last - first);
+            std::printf("  fx: chorus %d / %d: %.2f Hz, %.2f ms (%.2f to %.2f)\n", c.first, c.second, hz, hi - lo, lo, hi);
+            CHECK(std::fabs(hz / (0.015 * c.first) - 1.0) < 0.03, "fx: chorus rate %.2f", hz);
+            CHECK(std::fabs((hi - lo) / (0.14f * (float)c.second) - 1.0f) < 0.03f && lo > 0.0f, "fx: chorus depth %.2f", hi - lo);
+        }
         /* distortion: no crackle on the plateaus - a slow 5 Hz sine at full gain; where the output sits on its
          * clipped top it must be smooth (the antiderivative's digits: a float version crackled at -39 dB) */
         {
@@ -692,6 +768,38 @@ int main()
             std::printf("  fx: distortion, harmonics over the hash between them %.1f dB\n", db);
             CHECK(db > 30.0, "fx: the distortion aliases (%.1f dB)", db);
         }
+    }
+    /* a sound saved by REEVES up to 2.6 (toMeasured): the same level, the same cutoff; the init patch as loud as ever */
+    {
+        CHECK(std::abs(FACTORY[0].layer[0][L_PGM_VOL] - LAYER[L_PGM_VOL].def) <= 1, "init patch volume %d",
+              FACTORY[0].layer[0][L_PGM_VOL]);
+        Program o;
+        programInit(o);
+        auto &A = o.layer[0];
+        A[L_PGM_VOL] = 100, A[L_OSC_MIX] = 0, A[L_O1_FINE] = 10, A[L_KEYAMT] = 64, A[L_CUTOFF] = 82, A[L_FENV_AMT] = 63;
+        const Program q = toMeasured(o);
+        const auto &Q = q.layer[0];
+        CHECK(Q[L_PGM_VOL] == 49 && Q[L_O1_FINE] == 13 && Q[L_FENV_AMT] == 48, "moved over: volume %d, fine %d, env %d", Q[L_PGM_VOL],
+              Q[L_O1_FINE], Q[L_FENV_AMT]);
+        const float was = 20.0f * std::exp2(82.0f * 10.0f / 164.0f), is = CUT_HZ0 * std::exp2((Q[L_CUTOFF] + 60.0f) / 12.0f);
+        CHECK(std::fabs(12.0f * std::log2(is / was)) < 0.6f, "moved over: the cutoff on middle C, %.0f Hz for %.0f", is, was);
+    }
+    /* the oscillators as measured on a Rev2: the pulse's width by SHAPE MOD, OSC MIX's shares */
+    {
+        const int at[4] = {25, 50, 75, 99};
+        const float wide[4] = {0.21f, 0.455f, 0.725f, 0.975f}, pulse[4] = {0.25f, 0.50f, 0.757f, 0.995f};
+        for (int i = 0; i < 4; i++) {
+            Wave w;
+            w.set(SH_SAW, (float)at[i] / 99.0f);
+            CHECK(std::fabs(1.0f - w.spos - wide[i]) < 0.02f, "saw: the pulse at SHAPE %d is %.3f wide", at[i], 1.0f - w.spos);
+            w.set(SH_TRI, (float)at[i] / 99.0f);
+            CHECK(std::fabs(w.spos - wide[i]) < 0.02f, "triangle: the pulse at SHAPE %d is %.3f wide", at[i], w.spos);
+            w.set(SH_PULSE, (float)at[i] / 99.0f);
+            CHECK(std::fabs(w.pw - pulse[i]) < 0.02f, "pulse: SHAPE %d is %.3f wide", at[i], w.pw);
+        }
+        const float m = mixShare(64.0f / 127.0f);
+        CHECK(mixShare(0.0f) == 0.0f && std::fabs(mixShare(1.0f) - 1.0f) < 1e-6f, "OSC MIX: its ends");
+        CHECK(std::fabs(20.0f * std::log10(1.0f - m) + 7.2f) < 0.5f && std::fabs(20.0f * std::log10(m) + 5.2f) < 0.5f, "OSC MIX: its middle");
     }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;

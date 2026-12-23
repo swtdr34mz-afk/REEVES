@@ -8,8 +8,8 @@
  *              modes, each oscillator its own rate), KEY ON/OFF and NOTE RESET per oscillator
  *   filter     a Curtis-style low-pass, 4-pole (24 dB, four saturating OTA stages, self-oscillating) or 2-pole (12 dB, a
  *              state-variable), at 4x (HIGH) or 2x (ECO), with AUDIO MOD (oscillator 1 into the cutoff, per sample)
- *   envelopes  three DADSR (LPF, VCA, AUX with REPEAT), the Rev2's digital shapes: a straight attack, curved decay
- *              and release
+ *   envelopes  three DADSR (LPF, VCA, AUX with REPEAT): the filter's attack and decay, the amplifier's segments as
+ *              measured on a Rev2; the rest a straight attack, curved decay and release
  *   modulation four LFOs per voice (free or KEY SYNC, CLK SYNC), eight mod slots of 22 sources and 53 destinations,
  *              the dedicated mod wheel, pressure, breath, velocity and foot routes, the gated sequencer's four tracks
  *   layers     two of everything, each with its own EFFECT, clock, ARP, poly sequencer (64 steps of up to six notes)
@@ -87,7 +87,7 @@ public:
 
     /* for the editor */
     int voicesSounding() const;
-    float voiceLevel(int v) const { return v >= 0 && v < MAXV ? V[v].e[1].v : 0.0f; }
+    float voiceLevel(int v) const { return v >= 0 && v < MAXV ? (float)V[v].e[1].v : 0.0f; }
     int voiceLayer(int v) const { return v >= 0 && v < MAXV ? V[v].layer : -1; }
     int seqStep(int layer) const;                /* the step playing (-1 none) */
     bool clockBeat(int layer) const;             /* the TAP TEMPO LED: on for the first half of a beat */
@@ -96,7 +96,8 @@ public:
 
 private:
     struct Env {
-        float v = 0.0f, dly = 0.0f;
+        double v = 0.0;                          /* (double: the longest times move it by less than a float's step) */
+        float dly = 0.0f;
         float s0 = 0.0f, lo = -1.0f, hi = 1.0f;  /* where its segment started; the bounds it stops at */
         uint8_t st = 0, seg = 0;                 /* ES_*; seg: the segment s0 belongs to */
     };

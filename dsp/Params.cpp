@@ -144,7 +144,7 @@ const ParamDef LAYER[NLAYER] = {
     C("seq_d2", "Seq 2 Destination", NMODDST + 1, MD_OFF, MODDST_NAME),
     C("seq_d3", "Seq 3 Destination", NMODDST, MD_OFF, MODDST_NAME),
     C("seq_d4", "Seq 4 Destination", NMODDST + 1, MD_OFF, MODDST_NAME),
-    N("pgm_vol", "Program Volume", 0, 127, 100),
+    N("pgm_vol", "Program Volume", 0, 127, 49),
     B("unison", "Unison", 0),
     N("uni_mode", "Unison Mode", 1, 17, 4),
     N("uni_detune", "Unison Detune", 0, 16, 4),

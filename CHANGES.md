@@ -7,6 +7,12 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] Sound: the filter, the oscillators and the filter envelope measured again on a real Rev2 and brought closer to it. (Huge thanks to Dafonk, who did the recordings and the measuring!)
+- CUTOFF now moves a semitone a step, RESONANCE sings from about three quarters up, KEY AMOUNT tracks from the lowest note
+- SHAPE MOD is an even sweep over the whole knob (it was already done at three quarters), the pulse wave and OSC MIX sit at the Rev2's levels, FINE TUNE is finer
+- Filter envelope: ENV AMOUNT reaches further, ATTACK and DECAY have the Rev2's times and curve; the amplifier's long DECAYs are faster; FILTER VELOCITY opens further
+- Chorus: the Rev2's rate and twice the depth at the top
+- Your own programs and projects keep their sound: their knobs are moved over when they load. Automation of these knobs drawn in the DAW is not, so check it by ear
 
 ## 2.6
 - Fix: the echo no longer chirps when its TIME is thrown from one end to the other, and the first echo after a program change is in tune at once. <!-- no-announce -->

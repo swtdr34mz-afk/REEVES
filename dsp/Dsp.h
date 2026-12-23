@@ -132,8 +132,10 @@ struct Wave {
     /* The Rev2's DCO shapes, as measured from a Rev2 (recordings of every shape at SHAPE MOD 0 / 25 / 50 / 75 / 99, notes
      * E0 to G6): SHAPE MOD is a pulse width for every shape. At 0 the plain wave; turned up, a pulse of that width is
      * added (the saw gets a second drop that moves from the end to the start, the triangle and saw+tri a step that moves
-     * from the start to the end), and PULSE is that pulse alone (0: a needle, 50: about a square at 64 %, 99: a needle
-     * the other way). Measured fits: within 10 to 20 % of the recordings' shape (the old model: 45 to 65 %). */
+     * from the start to the end), and PULSE is that pulse alone (0: a needle, 50: a square, 99: a needle the other
+     * way). The widths and the pulse's heights measured again on a C at 131 Hz, SHAPE MOD read off the Rev2's display
+     * at 0, 10, 13, 20 ... 99: the width is a straight line of the knob. */
+    static constexpr float SHAPE_W0 = -0.048f, SHAPE_W1 = 1.02f, PULSE_W0 = 0.005f, PULSE_W1 = 0.99f, PULSE_LVL = 0.69f;
     int shape = 1;
     float pk = 0.5f;                  /* the triangle's peak */
     float sw = 0.0f, spos = 0.5f;     /* the added pulse: its step (down) and where */
@@ -144,36 +146,36 @@ struct Wave {
         shape = shp;
         m = clampf(m, 0.0f, 1.0f);
         wSaw = wTri = wPul = dc = sw = 0.0f;
-        /* the pulse's width (measured: 25 -> 0.27, 50 -> 0.60, 75 -> 0.93, 99 -> 0.965) */
-        float w = clampf(-0.06f + 1.31f * m, 0.0f, 0.965f);
+        /* the pulse's width (measured: 10 -> 0.06, 25 -> 0.21, 50 -> 0.455, 75 -> 0.725, 99 -> 0.975) */
+        float w = clampf(SHAPE_W0 + SHAPE_W1 * m, 0.0f, 0.975f);
         switch (shp) {
-        case 1:                               /* SAW: + 0.34 x the pulse, its drop at 1 - w */
+        case 1:                               /* SAW: + 0.35 x the pulse, its drop at 1 - w */
             wSaw = 1.0f;
             if (w > 0.003f) {
-                sw = 0.68f;
+                sw = 0.70f;
                 spos = 1.0f - w;
             }
             break;
-        case 2:                               /* SAW + TRI: rises to 0.675, falls to the wrap; + 0.6 x the pulse at w */
-            wSaw = 0.45f;
-            wTri = 0.697f;
-            pk = 0.675f;
+        case 2:                               /* SAW + TRI: rises to 0.67, falls to the wrap; + 0.68 x the pulse at w */
+            wSaw = 0.514f;
+            wTri = 0.632f;
+            pk = 0.67f;
             if (w > 0.003f) {
-                sw = 1.2f;
+                sw = 1.36f;
                 spos = w;
             }
             break;
-        case 3:                               /* TRIANGLE: + 0.55 x the pulse at w */
+        case 3:                               /* TRIANGLE: + 0.72 x the pulse at w */
             wTri = 1.0f;
             pk = 0.5f;
             if (w > 0.003f) {
-                sw = 1.1f;
+                sw = 1.44f;
                 spos = w;
             }
             break;
-        case 4:                               /* PULSE: 0.01 to 0.985 */
-            wPul = 1.0f;
-            pw = clampf(0.01f + 1.26f * m, 0.01f, 0.985f);
+        case 4:                               /* PULSE: 0.005 to 0.995, a good 3 dB under the saw's height */
+            wPul = PULSE_LVL;
+            pw = clampf(PULSE_W0 + PULSE_W1 * m, 0.005f, 0.995f);
             dc = 2.0f * pw - 1.0f;
             break;
         default: break;
@@ -189,7 +191,7 @@ struct Wave {
         if (wTri > 0.0f)
             y += wTri * (ph < pk ? -1.0f + 2.0f * ph / pk : 1.0f - 2.0f * (ph - pk) / (1.0f - pk));
         if (wPul > 0.0f)
-            y += (ph < pw ? 1.0f : -1.0f) - dc;
+            y += wPul * ((ph < pw ? 1.0f : -1.0f) - dc);
         return y;
     }
     /* the triangle's slope (per unit of phase) at ph (the saw's is the same everywhere) */
@@ -218,7 +220,7 @@ struct Osc {
             }
         };
         if (w.wPul > 0.0f)
-            cross(w.pw, -2.0f, 0.0f);
+            cross(w.pw, -2.0f * w.wPul, 0.0f);
         if (w.sw > 0.0f)
             cross(w.spos, -w.sw, 0.0f);
         if (w.wTri > 0.0f)

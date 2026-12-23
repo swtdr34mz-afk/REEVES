@@ -13,11 +13,18 @@ namespace rv
 {
 namespace
 {
+/* the programs below are voiced as REEVES up to 2.6 played them (toMeasured brings them over): its defaults */
+void initAsVoiced(Program &p)
+{
+    programInit(p);
+    for (auto &L : p.layer)
+        L[L_PGM_VOL] = 100;
+}
 struct B {
     Program p;
     explicit B(const char *name)
     {
-        programInit(p);
+        initAsVoiced(p);
         std::snprintf(p.name, NAME_LEN, "%s", name);
         for (auto &L : p.layer)          /* (the programs were voiced with SHAPE MOD 50 the plain wave: see newShape) */
             L[L_O1_SHMOD] = L[L_O2_SHMOD] = 50;
@@ -680,6 +687,165 @@ Program newAmpEnv(Program p)
     return p;
 }
 
+/* The programs were voiced when FILTER VELOCITY opened the filter 0.44 semitone a step; since the Rev2's 0.96 (Engine.cpp,
+ * fitted to recordings) the same knob opens it more. Their values brought over, the sound kept */
+Program newFvel(Program p)
+{
+    for (auto &L : p.layer)
+        L[L_FVEL] = (int16_t)std::clamp((int)std::lround(L[L_FVEL] * (0.6 / (0.96 * 164.0 / 120.0))), 0, 127);
+    return p;
+}
+
+/* The programs were voiced with the amplifier's DECAY on the release's law; since the decay has a point of its own above 96
+ * (Engine.cpp, adecSec) the same knob is faster up there. Their decay times kept in seconds */
+Program newDecay(Program p)
+{
+    static const float OV[6] = {0.0f, 23.0f, 40.0f, 64.0f, 96.0f, 127.0f}, OT[6] = {0.04f, 0.095f, 0.249f, 0.758f, 2.469f, 37.0f};
+    static const float NV[7] = {0.0f, 23.0f, 40.0f, 64.0f, 96.0f, 116.0f, 127.0f}, NT[7] = {0.04f, 0.095f, 0.249f, 0.758f, 2.469f, 6.7f, 37.0f};
+    for (auto &L : p.layer) {
+        int v = L[L_ADEC];
+        if (v <= 96)
+            continue;
+        int i = 4;                               /* (the old law's last stretch, 96 to 127) */
+        float t = OT[i] * std::pow(OT[i + 1] / OT[i], ((float)v - OV[i]) / (OV[i + 1] - OV[i]));
+        L[L_ADEC] = (int16_t)inverseLog(NV, NT, 7, t);
+    }
+    return p;
+}
+
+/* The programs were voiced when CUTOFF spread 0..164 over ten octaves from 20 Hz; since it counts semitones as the
+ * Rev2 does (CUT_HZ0) their cutoffs are brought over to the same frequencies (164, wide open, stays) */
+Program newCutoff(Program p)
+{
+    for (auto &L : p.layer)
+        if (L[L_CUTOFF] < 164)
+            L[L_CUTOFF] = (int16_t)std::lround(12.0f * std::log2(20.0f / CUT_HZ0) + (float)L[L_CUTOFF] * (120.0f / 164.0f));
+    return p;
+}
+
+/* The programs were voiced on an earlier 4-pole resonance (the feedback below, by the knob); since it follows the
+ * Rev2's (Engine.cpp, reso4) each knob is brought to the value giving the same feedback */
+Program newReso(Program p)
+{
+    static const float OR[5] = {0.0f, 0.2f, 0.4f, 0.5f, 1.0f}, OQ[5] = {0.5f, 0.6f, 1.4f, 2.75f, 25.0f};
+    static const float V[6] = {0.0f, 18.0f, 32.0f, 63.0f, 110.0f, 127.0f}, K[6] = {0.0f, 0.2f, 0.28f, 0.66f, 1.18f, 1.24f};
+    auto oldK = [&](float r) {
+        const float x = r > 0.9f ? 0.9f : r;
+        int i = 0;
+        while (i < 3 && x > OR[i + 1])
+            i++;
+        const float a = 0.7071f * OQ[i] * std::pow(OQ[i + 1] / OQ[i], (x - OR[i]) / (OR[i + 1] - OR[i]));
+        const float k = 1.04f * (a - 0.25f) / (1.0f + a);
+        return r > 0.9f ? k + (1.2f - k) * (r - 0.9f) * 10.0f : k;
+    };
+    for (auto &L : p.layer) {
+        if (!L[L_POLE4])
+            continue;
+        /* the level: the old filter fed a little back at 0 already (2 dB lost), and gave less of the bass back above */
+        const float k = oldK((float)L[L_RESO] / 127.0f);
+        const float now = L[L_RESO] <= 0 ? 1.0f : (1.0f + 0.85f * k) / (1.0f + 4.0f * k);
+        L[L_PGM_VOL] = (int16_t)std::lround((float)L[L_PGM_VOL] * (1.0f + 0.45f * k) / (1.0f + 4.0f * k) / now);
+        if (L[L_RESO] <= 0)
+            continue;
+        int i = 0;
+        while (i < 4 && k > K[i + 1])
+            i++;
+        L[L_RESO] = (int16_t)std::clamp((int)std::lround(V[i] + (V[i + 1] - V[i]) * (k - K[i]) / (K[i + 1] - K[i])), 0, 127);
+    }
+    return p;
+}
+
+/* The programs were voiced when ENV AMOUNT opened the filter 0.96 semitone a step, its attack and decay were quicker and
+ * straighter, and KEY AMOUNT turned around middle C; since the Rev2's measured ones (Engine.cpp) their values are brought
+ * over, the sound kept: the sweep in semitones, the time to half of it, the cutoff at middle C */
+Program newFilterEnv(Program p)
+{
+    static const float OA[5] = {0.001f, 0.043f, 0.366f, 3.452f, 14.344f}, OD[5] = {0.001f, 0.030f, 0.061f, 0.392f, 2.018f};
+    static const float NV[5] = {0.0f, 32.0f, 64.0f, 100.0f, 127.0f}, NT[5] = {0.001f, 0.070f, 0.625f, 2.7f, 24.4f};
+    auto oldSec = [](const float *t, int v) {
+        float x = (float)v * (4.0f / 127.0f);
+        int i = x >= 3.0f ? 3 : (int)x;
+        return t[i] * std::pow(t[i + 1] / t[i], x - (float)i);
+    };
+    for (auto &L : p.layer) {
+        L[L_FENV_AMT] = (int16_t)std::lround(L[L_FENV_AMT] * 0.96 / FENV_SEMI);
+        if (L[L_FATT] > 0)                       /* (half way: at 0.246 of the old time, 0.152 of the new) */
+            L[L_FATT] = (int16_t)inverseLog(NV, NT, 5, 1.62f * oldSec(OA, L[L_FATT]));
+        if (L[L_FDEC] > 0)                       /* (at 0.462 of the old time, 0.152 of the new) */
+            L[L_FDEC] = (int16_t)inverseLog(NV, NT, 5, 3.05f * oldSec(OD, L[L_FDEC]));
+        L[L_CUTOFF] = (int16_t)std::max(0, L[L_CUTOFF] - (int)std::lround(L[L_KEYAMT] * 60.0 / 64.0));
+    }
+    return p;
+}
+
+/* The programs were voiced on earlier oscillators: SHAPE MOD opened the pulse faster, the pulse wave was louder, FINE TUNE
+ * was a cent a step and OSC MIX held both oscillators at full level in the middle. Since the Rev2's measured ones (Dsp.h
+ * Wave, Params.h) their values are brought over: the same widths, the same cents, the same balance between the oscillators
+ * (the sub and the noise follow them down), the level given back by PROGRAM VOLUME (LEVEL_UP) */
+Program newOsc(Program p)
+{
+    for (auto &L : p.layer) {
+        float c[2];                              /* what each oscillator's level has to make up for */
+        for (int o = 0; o < 2; o++) {
+            const bool pulse = L[o ? L_O2_SHAPE : L_O1_SHAPE] == SH_PULSE;
+            int16_t &m = L[o ? L_O2_SHMOD : L_O1_SHMOD], &fine = L[o ? L_O2_FINE : L_O1_FINE];
+            const float x = (float)m / 99.0f;
+            const float w = pulse ? clampf(0.01f + 1.26f * x, 0.01f, 0.985f) : clampf(-0.06f + 1.31f * x, 0.0f, 0.965f);
+            if (pulse || w > 0.0f)
+                m = (int16_t)std::clamp((int)std::lround(99.0f * (pulse ? (w - Wave::PULSE_W0) / Wave::PULSE_W1 : (w - Wave::SHAPE_W0) / Wave::SHAPE_W1)), 0, 99);
+            fine = (int16_t)std::clamp((int)std::lround((float)fine / FINE_CENTS), -50, 50);
+            c[o] = pulse ? 1.0f / Wave::PULSE_LVL : 1.0f;
+        }
+        /* a modulated SHAPE: the same swing of the width */
+        auto swing = [&](int dst, int amt) {
+            if (L[dst] == MD_OSC1_SHAPE || L[dst] == MD_OSC2_SHAPE || L[dst] == MD_OSC_SHAPE)
+                L[amt] = (int16_t)std::clamp((int)std::lround((float)L[amt] * 1.28f), -127, 127);
+        };
+        for (int k = 0; k < 4; k++)
+            swing(L_LFO1 + k * LFO_N + LFO_DEST, L_LFO1 + k * LFO_N + LFO_AMT);
+        for (int k = 0; k < 8; k++)
+            swing(L_MOD1 + k * MOD_N + MOD_DST, L_MOD1 + k * MOD_N + MOD_AMT);
+        for (int k = L_MW_AMT; k <= L_FT_AMT; k += 2)
+            swing(k + 1, k);
+        swing(L_E3_DEST, L_E3_AMT);
+        const float mix = (float)L[L_OSC_MIX] / 127.0f;
+        const float a = std::min(1.0f, 2.0f * (1.0f - mix)) * c[0], b = std::min(1.0f, 2.0f * mix) * c[1];
+        int best = 0;                            /* the setting with the same balance */
+        for (int k = 1; k <= 127; k++)
+            if (std::fabs(mixShare((float)k / 127.0f) - b / (a + b)) < std::fabs(mixShare((float)best / 127.0f) - b / (a + b)))
+                best = k;
+        L[L_OSC_MIX] = (int16_t)best;
+        const float lost = 1.0f / (a + b);
+        L[L_SUB] = (int16_t)std::lround((float)L[L_SUB] * lost);
+        L[L_NOISE] = (int16_t)std::lround((float)L[L_NOISE] * lost);
+        L[L_PGM_VOL] = (int16_t)std::min(127L, std::lround((float)L[L_PGM_VOL] / (lost * LEVEL_UP)));
+    }
+    return p;
+}
+
+/* The CHORUS ran faster in the middle and half as deep: its rate in Hz and its depth in ms kept */
+Program newChorus(Program p)
+{
+    static const float HZ[5] = {0.045f, 0.52f, 1.84f, 3.16f, 3.66f};
+    for (auto &L : p.layer) {
+        if (L[L_FX_TYPE] != FX_CHORUS)
+            continue;
+        const float x = clampf((float)L[L_FX_P1] / 255.0f, 0.0f, 1.0f) * 4.0f;
+        const int i = x >= 3.0f ? 3 : (int)x;
+        if (!L[L_FX_CLK])
+            L[L_FX_P1] = (int16_t)std::clamp((int)std::lround(HZ[i] * std::pow(HZ[i + 1] / HZ[i], x - (float)i) / CHORUS_HZ), 0, 255);
+        L[L_FX_P2] = (int16_t)std::lround((float)L[L_FX_P2] * 0.0088f / CHORUS_DEPTH);
+    }
+    return p;
+}
+
+/* A sound made before the engine followed the Rev2's new measures (REEVES up to 2.6): its knobs moved so it sounds as it did.
+ * The factory's go through here, and every saved program and project of those versions when it is loaded */
+Program toMeasured(const Program &p)
+{
+    return newChorus(newOsc(newFilterEnv(newReso(newCutoff(newDecay(newFvel(p)))))));
+}
+
 /* the SIGNATURE programs' levels: a chord's (a mono one's single note's) loudest 100 ms aimed at -19 dB, in percent */
 const int SIGLEVEL[NSIGNATURE] = {75,41,23,33,47,127,45,89,65,26};
 /* the analogue character from the voice cards, not from a wobble: OSC SLOP (a random wander) down to about a third,
@@ -692,21 +858,21 @@ Program cards(Program p)
     }
     return p;
 }
-#define SIG(i) level(cards(signature(i)), SIGLEVEL[i])
+#define SIG(i) toMeasured(level(cards(signature(i)), SIGLEVEL[i]))
 Program initPatch()
 {
     Program p;
-    programInit(p);
+    initAsVoiced(p);
     std::snprintf(p.name, NAME_LEN, "Init Patch");
     for (auto &L : p.layer)                      /* one oscillator: OSC MIX all the way to osc 1 (two at the same pitch phase) */
         L[L_OSC_MIX] = 0;
-    return p;
+    return toMeasured(p);
 }
 /* the three to learn from: MIDNIGHT ENGINE (pad), COLD FUSION BRASS (poly), SUBWAY PRESSURE (bass) */
 const Program FACTORY[NFACTORY] = {initPatch(), SIG(0), SIG(1), SIG(4)};
 const Program LEGACY[NLEGACY] = {
     SIG(2), SIG(3), SIG(5), SIG(6), SIG(7), SIG(8), SIG(9),
-    level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(0))))), LEVEL[0]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(1))))), LEVEL[1]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(2))))), LEVEL[2]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(3))))), LEVEL[3]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(4))))), LEVEL[4]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(5))))), LEVEL[5]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(6))))), LEVEL[6]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(7))))), LEVEL[7]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(8))))), LEVEL[8]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(9))))), LEVEL[9]),  level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(10))))), LEVEL[10]),
-    level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(11))))), LEVEL[11]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(12))))), LEVEL[12]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(13))))), LEVEL[13]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(14))))), LEVEL[14]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(15))))), LEVEL[15]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(16))))), LEVEL[16]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(17))))), LEVEL[17]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(18))))), LEVEL[18]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(19))))), LEVEL[19]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(20))))), LEVEL[20]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(21))))), LEVEL[21]),
-    level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(22))))), LEVEL[22]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(23))))), LEVEL[23]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(24))))), LEVEL[24]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(25))))), LEVEL[25]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(26))))), LEVEL[26]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(27))))), LEVEL[27]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(28))))), LEVEL[28]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(29))))), LEVEL[29]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(30))))), LEVEL[30]), level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(31))))), LEVEL[31])};
+    toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(0))))), LEVEL[0])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(1))))), LEVEL[1])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(2))))), LEVEL[2])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(3))))), LEVEL[3])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(4))))), LEVEL[4])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(5))))), LEVEL[5])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(6))))), LEVEL[6])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(7))))), LEVEL[7])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(8))))), LEVEL[8])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(9))))), LEVEL[9])),  toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(10))))), LEVEL[10])),
+    toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(11))))), LEVEL[11])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(12))))), LEVEL[12])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(13))))), LEVEL[13])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(14))))), LEVEL[14])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(15))))), LEVEL[15])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(16))))), LEVEL[16])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(17))))), LEVEL[17])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(18))))), LEVEL[18])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(19))))), LEVEL[19])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(20))))), LEVEL[20])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(21))))), LEVEL[21])),
+    toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(22))))), LEVEL[22])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(23))))), LEVEL[23])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(24))))), LEVEL[24])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(25))))), LEVEL[25])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(26))))), LEVEL[26])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(27))))), LEVEL[27])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(28))))), LEVEL[28])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(29))))), LEVEL[29])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(30))))), LEVEL[30])), toMeasured(level(newAmpEnv(newLfoRate(newEnvAmt(newShape(make(31))))), LEVEL[31]))};
 } // namespace rv
