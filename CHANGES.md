@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Windows: less CPU load while knobs move or are automated with the window open <!-- no-announce -->
+- Resizing the window is smoother: the panel is stretched while you drag and drawn sharp once it stands still <!-- no-announce -->
 
 ## 2.7
 - Sound: the filter, the oscillators and the filter envelope measured again on a real Rev2 and brought closer to it. (Huge thanks to Dafonk, who did the recordings and the measuring!)

@@ -119,5 +119,6 @@ private:
     std::unique_ptr<juce::Component> hwButton;  /* HW LINK: a real Rev2 (swtd-hw), between the 8/16 VOICES line and the tag */
     swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ReevesEditor)
 };
