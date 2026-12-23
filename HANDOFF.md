@@ -1,6 +1,6 @@
 # HANDOFF – REEVES
 
-**Stand (23.12.2026):** 2.6 ist draußen. Branch `rev2-measures3` (PR mit `test` + `hold`): Engine nach neuen Rev2-Messungen von Dafonk.
+**Stand (23.12.2026):** PR #99 am 23.12. freigegeben (Release 2.7): Engine nach neuen Rev2-Messungen von Dafonk.
 - Übernommen: Cutoff (ein Halbton pro Schritt), Resonanz 4-Pol, Key Amount ab Note 0, Env Amount, Attack/Decay der Filter-Hüllkurve,
   Filter Velocity, langes Amp-Decay, SHAPE MOD, Pulspegel, OSC MIX, Fine Tune, Chorus (Tempo/Tiefe), zwei SysEx-Fehler (Seq-Ziele, Layer-B-Ende).
 - Dazu nachgemessen (Filterfahrten der Aufnahme, Oberton für Oberton): 4-Pol neu abgestimmt (`RESO_K`, `RESO_UP`, `F4_IN`, `F4_FB`, `ota`):
@@ -11,9 +11,9 @@
 - NICHT umgerechnet: gezeichnete Automation in der DAW, gespeicherte MPC-Projekte.
 
 **Offen:**
-1. Freigabe nach dem Anhören der Testversion (Label `hold` weg; `test` weg, damit Mac und Linux vor dem Mergen bauen).
-2. Hall: Dafonks Messung (Hall höchstens ca. 4,5 s, 6,5 dB leiser, COLOUR als Filter dahinter) ist bewusst NICHT drin – Entscheidung offen.
-3. MPC: alte MPC-Projekte beim Laden umrechnen (`loadExtraState`, Kennung `RVS1`) oder Hinweis in die Notizen.
+1. Prüfen, dass 2.7 komplett draußen ist (alle Dateien, Homepage, Discord).
+2. Hall: entschieden, unserer bleibt (Dafonks Rev2-Hall ist kürzer und leiser).
+3. MPC: alte MPC-Projekte beim Laden umrechnen (`loadExtraState`, Kennung `RVS1`) – Hinweis steht in den Notizen.
 4. Ungemessen (Aufnahmen nötig): Filter 2-Pol, Amp-Attack, Filter-Attack/-Decay unter 64, Filter-Release, Env 3, Delay, Sub, Noise, Sync, Slop.
    PROBLEM 12 hat denselben VCM-Fehler (`v.vcmEnv` nur beim Delay in `envChunk`).
 5. WRITE-Dialog-Fix (Mac/Reaper) in die anderen Synths, sobald der Melder ihn bestätigt.

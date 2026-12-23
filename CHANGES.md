@@ -16,7 +16,7 @@ Discord post follow.
 - Fix: VCM now reaches the envelopes too - every voice's attack, decay and release a touch different, as on real voice cards
 - Fix: ECO quality tunes the filter as HIGH does (it was up to a semitone sharp near the top)
 - Chorus: the Rev2's rate and twice the depth at the top
-- Your own programs and projects keep their sound: their knobs are moved over when they load. Automation of these knobs drawn in the DAW is not, so check it by ear
+- Your own programs and projects keep their sound: their knobs are moved over when they load. Automation drawn in the DAW and projects saved on an MPC are not, so check those by ear
 
 ## 2.6
 - Fix: the echo no longer chirps when its TIME is thrown from one end to the other, and the first echo after a program change is in tune at once. <!-- no-announce -->
