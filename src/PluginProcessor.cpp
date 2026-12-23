@@ -271,10 +271,13 @@ juce::File ReevesProcessor::programFolder()
     return swtd::folder::of("REEVES").getChildFile("Programs");
 }
 
+/* 1: up to REEVES 2.6; 2: the knobs as measured again on a Rev2 (dsp/Presets.cpp, toMeasured) */
+static constexpr int PROGRAM_VERSION = 2;
+
 void ReevesProcessor::programToXml(const Program &p, juce::XmlElement &x)
 {
     x.setAttribute("name", juce::String(p.name));
-    x.setAttribute("version", 1);
+    x.setAttribute("version", PROGRAM_VERSION);
     for (int l = 0; l < 2; l++)
         for (int i = 0; i < NLAYER; i++)
             x.setAttribute(layerId(l, i), (int)p.layer[l][i]);
@@ -306,6 +309,8 @@ bool ReevesProcessor::programFromXml(const juce::XmlElement &x, Program &p)
         if (s.length > PSEQ_STEPS)
             s.length = PSEQ_STEPS;
     }
+    if (x.getIntAttribute("version", 1) < 2)     /* (saved before the Rev2's new measures: the same sound, the knobs moved) */
+        p = toMeasured(p);
     return true;
 }
 
@@ -642,9 +647,10 @@ void ReevesProcessor::setStateInformation(const void *data, int sizeInBytes)
     if (!xml || !xml->hasTagName(apvts.state.getType()))
         return;
     Program p;
-    bool hasProg = false;
+    bool hasProg = false, old = false;
     if (auto *pg = xml->getChildByName("REEVESPROGRAM")) {
         hasProg = programFromXml(*pg, p);
+        old = pg->getIntAttribute("version", 1) < 2;
         xml->removeChildElement(pg, true);
     }
     auto state = juce::ValueTree::fromXml(*xml);
@@ -665,6 +671,21 @@ void ReevesProcessor::setStateInformation(const void *data, int sizeInBytes)
     mpeOn = (bool)state.getProperty("mpe", false);
     editLayer = (int)state.getProperty("editLayer", 0);
     midiLearn.load(state, *this);
+    if (old) {                                /* (an earlier project: its knobs moved, so it sounds as it did) */
+        Program q;
+        programInit(q);
+        auto each = [&](auto &&f) {
+            for (int l = 0; l < 2; l++)
+                for (int i = 0; i < NLAYER; i++) {
+                    auto c = state.getChildWithProperty("id", layerId(l, i));
+                    if (c.isValid())
+                        f(c, q.layer[l][i]);
+                }
+        };
+        each([](juce::ValueTree &c, int16_t &v) { v = (int16_t)juce::roundToInt((float)c.getProperty("value", (float)v)); });
+        q = toMeasured(q);
+        each([](juce::ValueTree &c, int16_t &v) { c.setProperty("value", (float)v, nullptr); });
+    }
     apvts.replaceState(state);
     if (hasProg) {
         /* the parameters came with the state; the sequences, chords and name with the program */

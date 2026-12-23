@@ -1,21 +1,24 @@
 # HANDOFF – REEVES
 
-**Stand (23.12.2026):** Version 2.6 ist draußen, keine offenen PRs.
-Erledigt seit dem letzten Handoff:
-- SysEx-Import: Rev2-Modulationsziele (Mod-Matrix, LFOs, Env 3, Controller) waren um einen Platz verrutscht – behoben (PR #61). Gleicher Fehler in PROBLEM 12 behoben (dort PR #41).
-- FX blieb stumm, wenn bei ausgeschaltetem FX ein anderer Effekt gewählt wurde – behoben (PR #80).
-- Mac/Reaper: WRITE-Namensfeld nahm keine Leerzeichen und kein Cmd+V – Dialog öffnet auf dem Mac jetzt als eigenes Fenster (PR #87).
+**Stand (23.12.2026):** PR #99 am 23.12. freigegeben (Release 2.7): Engine nach neuen Rev2-Messungen von Dafonk.
+- Übernommen: Cutoff (ein Halbton pro Schritt), Resonanz 4-Pol, Key Amount ab Note 0, Env Amount, Attack/Decay der Filter-Hüllkurve,
+  Filter Velocity, langes Amp-Decay, SHAPE MOD, Pulspegel, OSC MIX, Fine Tune, Chorus (Tempo/Tiefe), zwei SysEx-Fehler (Seq-Ziele, Layer-B-Ende).
+- Dazu nachgemessen (Filterfahrten der Aufnahme, Oberton für Oberton): 4-Pol neu abgestimmt (`RESO_K`, `RESO_UP`, `F4_IN`, `F4_FB`, `ota`):
+  Fehler bei voller Resonanz 4,4 -> 1,4 dB, bei 18/32/63 0,5/0,8/1,3 dB. VCM wirkt jetzt auf die Hüllkurven, ECO stimmt wie HIGH.
+- ANNAHME, nicht gemessen: Filter-Release und Env 3 nach demselben Zeitgesetz wie Filter-Decay (Amp-Decay/-Release tun das am Rev2 auch).
+- Alte Sounds: `toMeasured()` in `dsp/Presets.cpp` rechnet Werkssounds, User-Presets und DAW-Projekte (Programm-Version 1) um.
+  43 Sounds alt/neu verglichen: Pegel im Median +0,4 dB (-2,6 bis +2,8), Klangfarbe 0,5 dB.
+- NICHT umgerechnet: gezeichnete Automation in der DAW, gespeicherte MPC-Projekte.
 
-**Offen / nächster Schritt:**
-1. Neue Aufnahmen und Auswertungen eines Rev2-Besitzers (mit Kamera aufgenommen, eventuell neuer Weg, um ans Original ranzukommen). Die Dateien liegen NICHT im Repo: im neuen Chat neu schicken. Dann auswerten und mit der Engine vergleichen (Filter-Cutoff/Key-Amount, Hüllkurven, Oszillatoren), Abweichungen messen statt schätzen.
-2. Cutoff-Kalibrierung nach Rev2-SysEx-Import (Formel in `dsp/Rev2Syx.cpp`, Zeile mit `L_CUTOFF`): absoluter Offset zum echten Rev2 nie gemessen. Die neuen Aufnahmen können das klären.
-3. WRITE-Dialog-Fix für Mac auch in den anderen Synths ausrollen, sobald der Melder bestätigt, dass er in REEVES klappt (Sammelrunde, Pakete von ca. 10 Repos).
-4. Hörproben nur mit der echten Engine machen (Engine + Fx, loudnorm), nie mit selbstgebautem Testsignal.
+**Offen:**
+1. Prüfen, dass 2.7 komplett draußen ist (alle Dateien, Homepage, Discord).
+2. Hall: entschieden, unserer bleibt (Dafonks Rev2-Hall ist kürzer und leiser).
+3. MPC: alte MPC-Projekte beim Laden umrechnen (`loadExtraState`, Kennung `RVS1`) – Hinweis steht in den Notizen.
+4. Ungemessen (Aufnahmen nötig): Filter 2-Pol, Amp-Attack, Filter-Attack/-Decay unter 64, Filter-Release, Env 3, Delay, Sub, Noise, Sync, Slop.
+   PROBLEM 12 hat denselben VCM-Fehler (`v.vcmEnv` nur beim Delay in `envChunk`).
+5. WRITE-Dialog-Fix (Mac/Reaper) in die anderen Synths, sobald der Melder ihn bestätigt.
 
-**Entscheidungen:**
-- Leuchttasten bleiben Cyan.
-- Updates erst auf Homepage/P0RT4L/Discord, wenn der Release alle Plattform-Dateien hat.
+**Entscheidungen:** Leuchttasten bleiben Cyan. Dafonks zweiter Chorus und seine Grafiken kommen nicht in REEVES.
+Hörproben nur mit der echten Engine, nie mit selbstgebautem Testsignal.
 
-**Befehle:**
-- Stand holen: `git fetch -q --depth=5 origin +main:refs/remotes/origin/main && git submodule update --init --depth=1`
-- Offene PRs: `gh api "repos/swtdr34mz-afk/REEVES/pulls?state=open" --jq '.[]|[.number,.title]|@tsv'`
+**Befehle:** Tests: `cmake -S tests -B build-tests && cmake --build build-tests && build-tests/engine_tests`

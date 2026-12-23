@@ -11,6 +11,15 @@
 
 namespace rv
 {
+/* CUTOFF, as measured on a Rev2: a semitone a step, a note two octaves under its number (84: 261.6 Hz; 0: 2.04 Hz;
+ * 164, wide open: 26 kHz) */
+constexpr float CUT_HZ0 = 2.043969f;     /* at 0 */
+/* LPF ENV AMOUNT, as measured on a Rev2: 1.26 semitone a step, 127 opens the filter 160. (KEY AMOUNT, measured too:
+ * at 64 the cutoff goes up a semitone for each note from the bottom, MIDI note 0, not from middle C) */
+constexpr float FENV_SEMI = 1.26f;
+/* OSC MIX in the middle and the pulse wave are quieter since they follow the Rev2 (mixShare, Wave): the voices this much
+ * louder for it, so PROGRAM VOLUME has room to give an earlier sound its level back (Presets.cpp, toMeasured) */
+constexpr float LEVEL_UP = 1.6f;
 /* ------------------------------------------------------------------ choices --- */
 enum OscShape { SH_OFF, SH_SAW, SH_SAWTRI, SH_TRI, SH_PULSE, NSHAPE };
 enum LfoShape { LS_TRI, LS_SAW, LS_REVSAW, LS_SQUARE, LS_RANDOM, NLFOSHAPE };
@@ -22,7 +31,8 @@ enum GatedMode { GS_NORMAL, GS_NORESET, GS_NOGATE, GS_NOGATE_NORESET, GS_KEYSTEP
 enum LayerMode { LM_SINGLE, LM_STACK, LM_SPLIT };
 enum FxType {
     FX_DELAY_MONO, FX_DDL_STEREO, FX_BBD, FX_CHORUS, FX_PHASER_HI, FX_PHASER_LO, FX_PHASER_MST, FX_FLANGER1,
-    FX_FLANGER2, FX_REVERB, FX_RINGMOD, FX_DISTORTION, FX_HPF, NFXTYPE
+    FX_FLANGER2, FX_REVERB, FX_RINGMOD, FX_DISTORTION, FX_HPF,
+    NFXTYPE
 };
 enum Divide {
     DV_HALF, DV_QUARTER, DV_8, DV_8HALF, DV_8SWING, DV_8TRIP, DV_16, DV_16HALF, DV_16SWING, DV_16TRIP, DV_32, DV_32TRIP,
@@ -94,6 +104,18 @@ enum Kind : uint8_t {
     K_LFOFREQ,  /* 0..150, a clock division when synced */
     K_FXP1      /* the effect's first parameter (delay time synced: a note) */
 };
+
+/* the CHORUS: its rate in Hz a step, its depth in seconds peak to peak at 127 */
+constexpr float CHORUS_HZ = 0.015f, CHORUS_DEPTH = 0.0178f;
+/* the 4-pole's RESONANCE, fitted to a Rev2 (its saw through the closing filter): at these knobs its feedback (it sings from
+ * about 1.04, near 90) and the gain that gives back part of the level it takes */
+constexpr float RESO_V[6] = {0.0f, 18.0f, 32.0f, 63.0f, 110.0f, 127.0f}, RESO_K[6] = {0.0f, 0.187f, 0.313f, 0.932f, 1.124f, 1.191f},
+                RESO_UP[6] = {1.0f, 1.153f, 1.40f, 1.90f, 2.45f, 2.54f};
+/* FINE TUNE: a step in cents (measured at 10, 20 and 51: 7.6, 15.2 and 39 cents) */
+constexpr float FINE_CENTS = 0.76f;
+/* OSC MIX: a crossfade, oscillator 2's share (measured at 0, 63, 64 and 127: in the middle oscillator 1 is 7 dB under its
+ * full level, oscillator 2 is 5 dB under) */
+inline float mixShare(float mix) { return mix + 0.2f * mix * (1.0f - mix); }
 
 struct ParamDef {
     const char *id;           /* the host's id (stable: saved projects) */

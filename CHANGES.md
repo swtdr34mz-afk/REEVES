@@ -7,6 +7,16 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] Sound: the filter, the oscillators and the filter envelope measured again on a real Rev2 and brought closer to it. (Huge thanks to Dafonk, who did the recordings and the measuring!)
+- CUTOFF now moves a semitone a step, RESONANCE sings from about three quarters up, KEY AMOUNT tracks from the lowest note
+- SHAPE MOD is an even sweep over the whole knob (it was already done at three quarters), the pulse wave and OSC MIX sit at the Rev2's levels, FINE TUNE is finer
+- Filter envelope: ENV AMOUNT reaches further, ATTACK and DECAY have the Rev2's times and curve; the amplifier's long DECAYs are faster; FILTER VELOCITY opens further
+- RESONANCE sits in the sound as on the hardware: turned up, it no longer pushes the oscillators down (within about 1 dB of the recordings, it was 4)
+- The filter's RELEASE and envelope 3 now run on the same times as the filter's DECAY
+- Fix: VCM now reaches the envelopes too - every voice's attack, decay and release a touch different, as on real voice cards
+- Fix: ECO quality tunes the filter as HIGH does (it was up to a semitone sharp near the top)
+- Chorus: the Rev2's rate and twice the depth at the top
+- Your own programs and projects keep their sound: their knobs are moved over when they load. Automation drawn in the DAW and projects saved on an MPC are not, so check those by ear
 
 ## 2.6
 - Fix: the echo no longer chirps when its TIME is thrown from one end to the other, and the first echo after a program change is in tune at once. <!-- no-announce -->
