@@ -11,6 +11,10 @@ Discord post follow.
 - CUTOFF now moves a semitone a step, RESONANCE sings from about three quarters up, KEY AMOUNT tracks from the lowest note
 - SHAPE MOD is an even sweep over the whole knob (it was already done at three quarters), the pulse wave and OSC MIX sit at the Rev2's levels, FINE TUNE is finer
 - Filter envelope: ENV AMOUNT reaches further, ATTACK and DECAY have the Rev2's times and curve; the amplifier's long DECAYs are faster; FILTER VELOCITY opens further
+- RESONANCE sits in the sound as on the hardware: turned up, it no longer pushes the oscillators down (within about 1 dB of the recordings, it was 4)
+- The filter's RELEASE and envelope 3 now run on the same times as the filter's DECAY
+- Fix: VCM now reaches the envelopes too - every voice's attack, decay and release a touch different, as on real voice cards
+- Fix: ECO quality tunes the filter as HIGH does (it was up to a semitone sharp near the top)
 - Chorus: the Rev2's rate and twice the depth at the top
 - Your own programs and projects keep their sound: their knobs are moved over when they load. Automation of these knobs drawn in the DAW is not, so check it by ear
 

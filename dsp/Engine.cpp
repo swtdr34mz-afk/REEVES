@@ -74,7 +74,6 @@ const float DIV_SWING[NDIVIDE] = {0, 0, 0, 0.1667f, 0.3333f, 0, 0, 0.1667f, 0.33
 enum { K_ARP = 1000, K_UNI = 2000, K_SEQ = 3000 };
 constexpr float VOICE_GAIN = 0.32f * LEVEL_UP;           /* a voice's level: a four-note chord of the BASIC PROGRAM about -10 dB RMS */
 
-inline float envSec(float v) { return v <= 0.0f ? 0.0005f : 0.0005f * std::exp2(v * (15.9f / 127.0f)); }   /* 0.5 ms .. 30 s */
 /* the Rev2's filter envelope, read back from the harmonics of its recordings (CUTOFF 0, the screen showing the knobs):
  * attack and decay follow the same law, an exponential in semitones aimed just past its end (k 4.5: 99 % of the way at
  * the table's time: DECAY 64 a time constant of 0.14 s, 100 of 0.6 s, 127 of 5.4 s; ATTACK 65 at the top in 0.63 s,
@@ -116,23 +115,23 @@ inline float adecSec(float v)
         i++;
     return ADEC_SEC[i] * std::pow(ADEC_SEC[i + 1] / ADEC_SEC[i], (v - ADEC_V[i]) / (ADEC_V[i + 1] - ADEC_V[i]));
 }
+/* the 4-pole, fitted to a Rev2's saw through its closing filter at RESONANCE 18, 32, 63, 110 and 127 (the harmonics and
+ * the whistle within 1 dB rms): how hot its input runs, where its feedback rounds off */
+constexpr float F4_IN = 1.22f, F4_FB = 0.332f;
 inline float tableSec(const float *t, float v)
 {
     float x = clampf(v, 0.0f, 127.0f) * (4.0f / 127.0f);
     int i = x >= 3.0f ? 3 : (int)x;
     return t[i] * std::pow(t[i + 1] / t[i], x - (float)i);
 }
-/* the 4-pole's resonance (0..1) as the feedback of f4, fitted to a Rev2 at 18, 32, 63, 110 and 127 (the peak at the
- * cutoff, the level lost wide open, the whistle): more of it low down than a straight line, singing on its own from
- * about 96 (it does at 110, not at 63; f4 sings from about k 1.04) */
-inline float reso4(float r)
+/* the 4-pole's resonance (0..1): the feedback of f4, and how much of the level it takes is given back (RESO_K, RESO_UP) */
+inline float resoTab(const float *t, float r)
 {
-    static const float R[6] = {0.0f, 18.0f, 32.0f, 63.0f, 110.0f, 127.0f}, K[6] = {0.0f, 0.2f, 0.28f, 0.66f, 1.18f, 1.24f};
     const float x = clampf(r, 0.0f, 1.0f) * 127.0f;
     int i = 0;
-    while (i < 4 && x > R[i + 1])
+    while (i < 4 && x > RESO_V[i + 1])
         i++;
-    return K[i] + (K[i + 1] - K[i]) * (x - R[i]) / (R[i + 1] - R[i]);
+    return t[i] + (t[i + 1] - t[i]) * (x - RESO_V[i]) / (RESO_V[i + 1] - RESO_V[i]);
 }
 /* the 2-pole's: hardly any on the Rev2 (Q 0.707 to 1.0), as the state variable's damping */
 inline float reso2(float r) { return 1.0f / (0.7071f + 0.2929f * clampf(r, 0.0f, 1.0f)); }
@@ -1173,7 +1172,7 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *t
     *lin = false;
     static const int BASE[3] = {L_FDEL, L_ADEL, L_E3DEL};
     const int16_t *Q = P + BASE[ei];
-    float dt = (float)CH / sr / v.vcmEnv;   /* (VCM: this card's envelopes a shade quicker or slower) */
+    float dt = (float)CH / sr / v.vcmEnv;   /* (VCM: this card's envelopes a shade quicker or slower - every time below too) */
     if (e.st == ES_DELAY) {
         e.dly -= dt;
         if (e.dly <= 0.0f)
@@ -1193,22 +1192,26 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *t
     }
     e.lo = -1.0f;
     e.hi = 1.0f;
-    if (ei == 0 && (e.st == ES_ATT || e.st == ES_DEC)) {
+    if (ei != 1 && (e.st == ES_ATT || e.st == ES_DEC || e.st == ES_REL)) {
         /* the filter's (measured): attack and decay from one time table, each segment a capacitor's curve aimed past
-         * its end so it gets there right on time (k 4.5). (The release was not measured: it stays as it was.) */
-        bool att = e.st == ES_ATT;
-        mt = v.dst[(att ? MD_FENV_ATT : MD_FENV_DEC)] + v.dst[att ? MD_ENV_ATT : MD_ENV_DEC];
-        float T = fenvSec((float)Q[att ? 1 : 2] + mt);
+         * its end so it gets there right on time (k 4.5). Its release and the third envelope were not measured: they take
+         * the same law, as the amplifier's decay and release do on the recordings */
+        const int g = e.st == ES_ATT ? 0 : e.st == ES_DEC ? 1 : 2;
+        static const int OWN[3] = {MD_FENV_ATT, MD_FENV_DEC, MD_FENV_REL}, ALL[3] = {MD_ENV_ATT, MD_ENV_DEC, MD_ENV_REL};
+        static const int KNOB[3] = {1, 2, 4};
+        mt = v.dst[OWN[g] + ei] + v.dst[ALL[g]];
+        const float T = fenvSec((float)Q[KNOB[g]] + mt) * v.vcmEnv;
         const float c = 4.5f, over = std::exp(-c) / (1.0f - std::exp(-c));
-        if (att)
+        if (g == 0)
             *tgt = 1.0f + over;          /* (from 0 it reaches 1 at T) */
-        else {
+        else if (g == 1) {
             *tgt = sus - over * (e.s0 - sus);
             if (e.s0 >= sus)
                 e.lo = sus;
             else
                 e.hi = sus;
-        }
+        } else
+            *tgt = 0.0f;
         *k = -std::expm1(-c / (T * sr));      /* (the longest times: too small a step for 1 - exp) */
         return;
     }
@@ -1217,46 +1220,21 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *t
          * decay and release exponential falls (-40 dB at the table's time) */
         if (e.st == ES_ATT) {
             mt = v.dst[MD_AENV_ATT] + v.dst[MD_ENV_ATT];
-            float T = tableSec(AATT_SEC, (float)Q[1] + mt);
+            float T = tableSec(AATT_SEC, (float)Q[1] + mt) * v.vcmEnv;
             const float c = 2.5f, over = std::exp(-c) / (1.0f - std::exp(-c));
             *tgt = 1.0f + over;
             *k = 1.0f - std::exp(-c / (T * sr));
         } else {
             bool dec = e.st == ES_DEC;
             mt = dec ? v.dst[MD_AENV_DEC] + v.dst[MD_ENV_DEC] : v.dst[MD_AENV_REL] + v.dst[MD_ENV_REL];
-            float T = dec ? adecSec((float)Q[2] + mt) : arelSec((float)Q[4] + mt);
+            float T = (dec ? adecSec((float)Q[2] + mt) : arelSec((float)Q[4] + mt)) * v.vcmEnv;
             *tgt = dec ? sus : 0.0f;
             *k = 1.0f - std::exp(-4.6f / (T * sr));
         }
         return;
     }
-    switch (e.st) {
-    case ES_ATT: {
-        mt = v.dst[MD_FENV_ATT + ei] + v.dst[MD_ENV_ATT];
-        float T = envSec(clampf((float)Q[1] + mt, 0.0f, 127.0f));
-        *tgt = 1.0f;                             /* (the Rev2's attack: a straight line, digital and quick) */
-        *k = 1.0f / (T * sr);
-        *lin = true;
-        break;
-    }
-    case ES_DEC: {
-        mt = v.dst[MD_FENV_DEC + ei] + v.dst[MD_ENV_DEC];
-        float T = envSec(clampf((float)Q[2] + mt, 0.0f, 127.0f));
-        *tgt = sus;
-        *k = 1.0f - std::exp(-4.6f / (T * sr));
-        break;
-    }
-    case ES_REL: {
-        mt = v.dst[MD_FENV_REL + ei] + v.dst[MD_ENV_REL];
-        float T = envSec(clampf((float)Q[4] + mt, 0.0f, 127.0f));
-        *tgt = 0.0f;
-        *k = 1.0f - std::exp(-4.6f / (T * sr));
-        break;
-    }
-    default:
-        *tgt = e.st == ES_DELAY ? (float)e.v : 0.0f;
-        *k = e.st == ES_DELAY ? 0.0f : 1.0f;
-    }
+    *tgt = e.st == ES_DELAY ? (float)e.v : 0.0f;
+    *k = e.st == ES_DELAY ? 0.0f : 1.0f;
 }
 
 /* --------------------------------------------------------------- the voice --- */
@@ -1394,7 +1372,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     tgt[SM_GN] = 0.6f * clampf((float)P[L_NOISE] + d[MD_NOISE], 0.0f, 127.0f) / 127.0f * std::sqrt(sr / 44100.0f);
     tgt[SM_CUT] = oct0;
     tgt[SM_ENV] = envOct;
-    tgt[SM_RES] = pole4 ? reso4(reso) : reso2(reso);   /* (the 4-pole's feedback, or the 2-pole's damping) */
+    tgt[SM_RES] = pole4 ? resoTab(RESO_K, reso) : reso2(reso);   /* (the 4-pole's feedback, or the 2-pole's damping) */
+    tgt[SM_UP] = resoTab(RESO_UP, reso);
     tgt[SM_AM] = clampf((float)P[L_AUDIOMOD] + d[MD_AUDIOMOD], 0.0f, 127.0f) / 127.0f * 4.0f;   /* octaves */
     tgt[SM_AMT] = clampf((float)P[L_AENV_AMT] + d[MD_AENV_AMT] + d[MD_ENV_AMT], 0.0f, 127.0f) / 127.0f * avs;
     tgt[SM_BASE] = clampf((float)P[L_VCA_LEVEL] / 127.0f + d[MD_VCA] / 127.0f, 0.0f, 1.0f);
@@ -1423,6 +1402,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         os = 1;
     const float fos = sr * (float)os, wmax = 0.42f * fos;
     const float wk = 2.0f * PI / fos;
+    /* the explicit stages run sharp the closer the cutoff is to their rate: 3050 cents x cutoff / rate. HIGH at 48 kHz is
+     * how the Rev2 was matched; the others pulled to it */
+    const float lag = (3050.0f / 1200.0f) * 0.6931f * (1.0f / 192000.0f - 1.0f / fos);
     /* a filter step: the Curtis 4-pole (four OTA stages, the resonance taken from the last, averaged over two
      * samples; each stage's transconductor saturates, as the chip's do: the resonance rounds off and the stages slew
      * when driven hard; part of the bass the resonance takes given back), or the 2-pole (a state variable, its band
@@ -1432,7 +1414,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                                                     at the filter's rate, so its harmonics never fold back) */
         float fb = 0.5f * (v.f[3] + v.ffb);
         v.ffb = v.f[3];
-        float u = sat(x - 4.0f * k * fb);
+        /* the feedback rounds off by itself (F4_FB), the input on its own: singing, the Rev2's filter does not press the
+         * oscillators down (one clip for both held them 3 to 4 dB under the recordings, the whistle 5 dB over) */
+        float u = sat(x * F4_IN) - 4.0f * k * F4_FB * softT(fb * (1.0f / F4_FB));
         v.f[0] += g * ota(u - v.f[0]);
         v.f[1] += g * ota(v.f[0] - v.f[1]);
         v.f[2] += g * ota(v.f[1] - v.f[2]);
@@ -1493,12 +1477,15 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         x += (cur[SM_GN] + 2e-5f) * rndF(v.seed);   /* (and the circuit's own hiss: what starts a filter singing) */
         /* the low-pass, oversampled */
         float oct = cur[SM_CUT] + cur[SM_ENV] * (float)v.e[0].v + cur[SM_AM] * o1;
-        float hz = minf(20.0f * fexp2(clampf(oct, -3.3f, 10.5f)), wmax);
+        float hz = 20.0f * fexp2(clampf(oct, -3.3f, 10.5f));
+        if (pole4)
+            hz *= 1.0f + hz * lag;               /* (ECO, and other rates than 48 kHz: the same tuning as HIGH's) */
+        hz = minf(hz, wmax);
         float res = cur[SM_RES], y;
         if (pole4) {
             /* (the cutoff as a one-pole's coefficient; tuned a little up as the explicit stages lag) */
             float g = 1.0f - fexp2(-wk * hz * 1.4427f * 1.06f);
-            float k = res;                       /* (reso4) */
+            float k = res;
             if (os == 4) {
                 float a, b, a0, a1, b0, b1;
                 v.os1.up(x, a, b);
@@ -1520,7 +1507,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                 y = v.os1.down(fa, fb);
             } else
                 y = f4(x, g, k);
-            y *= 1.0f + 0.85f * k;               /* (the bass the resonance takes, partly given back: as the Rev2) */
+            y *= cur[SM_UP] * (1.0f / F4_IN);    /* (the level the resonance takes, partly given back: as the Rev2) */
         } else {
             float g = tanW(minf(PI * hz / fos, 1.2f)), kd = res;
             if (os == 4) {

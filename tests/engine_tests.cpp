@@ -784,6 +784,64 @@ int main()
         const float was = 20.0f * std::exp2(82.0f * 10.0f / 164.0f), is = CUT_HZ0 * std::exp2((Q[L_CUTOFF] + 60.0f) / 12.0f);
         CHECK(std::fabs(12.0f * std::log2(is / was)) < 0.6f, "moved over: the cutoff on middle C, %.0f Hz for %.0f", is, was);
     }
+    /* VCM: each voice's envelopes a shade quicker or slower (attack, decay and release; it once reached only the delay) */
+    for (int amt : {0, 127}) {
+        Engine e;
+        e.prepare(48000.0);
+        Program p = FACTORY[0];
+        p.layer[0][L_VCM] = (int16_t)amt;
+        p.layer[0][L_ADEC] = 80;
+        p.layer[0][L_ASUS] = 0;
+        e.setProgram(p);
+        for (int k = 0; k < 8; k++)
+            e.noteOn(48 + k, 1.0f);
+        run(e, 24000);
+        float lo = 1e9f, hi = 0.0f;
+        for (int v = 0; v < MAXV; v++)
+            if (e.voiceLevel(v) > 0.0f)
+                lo = std::min(lo, e.voiceLevel(v)), hi = std::max(hi, e.voiceLevel(v));
+        std::printf("  VCM %d: the voices' decays %.3f to %.3f\n", amt, lo, hi);
+        CHECK(amt ? hi > 1.05f * lo : hi < 1.001f * lo, "VCM %d on the envelopes: %.3f to %.3f", amt, lo, hi);
+    }
+    /* the 4-pole at full resonance as on the Rev2: wide open the saw's fundamental 7 to 8.5 dB down, not more */
+    /* ... and ECO's filter tuned as HIGH's near the top */
+    {
+        auto play = [](int reso, int cut, int q, bool saw) {
+            Engine e;
+            e.prepare(48000.0);
+            e.setQuality(q);
+            Program p = FACTORY[0];
+            auto &L = p.layer[0];
+            L[L_VCM] = 0, L[L_RESO] = (int16_t)reso, L[L_CUTOFF] = (int16_t)cut;
+            if (!saw)
+                L[L_O1_SHAPE] = L[L_O2_SHAPE] = SH_OFF, L[L_NOISE] = 2;
+            e.setProgram(p);
+            e.noteOn(48, 1.0f);
+            run(e, 48000);
+            std::vector<float> l(48000), r(48000);
+            e.render(l.data(), r.data(), 48000);
+            return l;
+        };
+        auto fund = [](const std::vector<float> &x) {
+            double a = 0, b = 0;
+            for (size_t i = 0; i < x.size(); i++) {
+                const double w = 2.0 * 3.14159265358979 * 130.81 * (double)i / 48000.0, h = 1.0 - std::cos(2.0 * 3.14159265358979 * (double)i / (double)x.size());
+                a += x[i] * h * std::cos(w), b += x[i] * h * std::sin(w);
+            }
+            return 10.0 * std::log10(a * a + b * b);
+        };
+        const double lost = fund(play(0, 164, 1, true)) - fund(play(127, 164, 1, true));
+        CHECK(lost > 6.0 && lost < 9.0, "resonance 127, wide open: %.1f dB lost", lost);
+        auto hz = [](const std::vector<float> &x) {
+            int n = 0;
+            for (size_t i = 1; i < x.size(); i++)
+                n += x[i - 1] < 0.0f && x[i] >= 0.0f;
+            return n;
+        };
+        const int h = hz(play(127, 132, 1, false)), eco = hz(play(127, 132, 0, false));
+        std::printf("  resonance 127 takes %.1f dB; the whistle at 132, HIGH / ECO: %d / %d Hz\n", lost, h, eco);
+        CHECK(std::abs(eco - h) < h * 3 / 100, "the whistle, HIGH %d and ECO %d Hz", h, eco);
+    }
     /* the oscillators as measured on a Rev2: the pulse's width by SHAPE MOD, OSC MIX's shares */
     {
         const int at[4] = {25, 50, 75, 99};

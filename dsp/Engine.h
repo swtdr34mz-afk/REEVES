@@ -30,7 +30,7 @@ namespace rv
 {
 constexpr int MAXV = 16, CH = 16, NKEYS = 32;
 /* the values ramped across a chunk */
-enum { SM_G1, SM_G2, SM_GS, SM_GN, SM_CUT, SM_ENV, SM_RES, SM_AM, SM_AMT, SM_BASE, SM_PGM, SM_PAN, SM_INC1, SM_INC2, NSM };
+enum { SM_G1, SM_G2, SM_GS, SM_GN, SM_CUT, SM_ENV, SM_RES, SM_UP, SM_AM, SM_AMT, SM_BASE, SM_PGM, SM_PAN, SM_INC1, SM_INC2, NSM };
 
 class Engine
 {

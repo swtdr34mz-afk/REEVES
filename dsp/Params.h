@@ -107,6 +107,10 @@ enum Kind : uint8_t {
 
 /* the CHORUS: its rate in Hz a step, its depth in seconds peak to peak at 127 */
 constexpr float CHORUS_HZ = 0.015f, CHORUS_DEPTH = 0.0178f;
+/* the 4-pole's RESONANCE, fitted to a Rev2 (its saw through the closing filter): at these knobs its feedback (it sings from
+ * about 1.04, near 90) and the gain that gives back part of the level it takes */
+constexpr float RESO_V[6] = {0.0f, 18.0f, 32.0f, 63.0f, 110.0f, 127.0f}, RESO_K[6] = {0.0f, 0.187f, 0.313f, 0.932f, 1.124f, 1.191f},
+                RESO_UP[6] = {1.0f, 1.153f, 1.40f, 1.90f, 2.45f, 2.54f};
 /* FINE TUNE: a step in cents (measured at 10, 20 and 51: 7.6, 15.2 and 39 cents) */
 constexpr float FINE_CENTS = 0.76f;
 /* OSC MIX: a crossfade, oscillator 2's share (measured at 0, 63, 64 and 127: in the middle oscillator 1 is 7 dB under its

@@ -728,7 +728,7 @@ Program newCutoff(Program p)
 Program newReso(Program p)
 {
     static const float OR[5] = {0.0f, 0.2f, 0.4f, 0.5f, 1.0f}, OQ[5] = {0.5f, 0.6f, 1.4f, 2.75f, 25.0f};
-    static const float V[6] = {0.0f, 18.0f, 32.0f, 63.0f, 110.0f, 127.0f}, K[6] = {0.0f, 0.2f, 0.28f, 0.66f, 1.18f, 1.24f};
+    const float *V = RESO_V, *K = RESO_K, *U = RESO_UP;
     auto oldK = [&](float r) {
         const float x = r > 0.9f ? 0.9f : r;
         int i = 0;
@@ -743,13 +743,14 @@ Program newReso(Program p)
             continue;
         /* the level: the old filter fed a little back at 0 already (2 dB lost), and gave less of the bass back above */
         const float k = oldK((float)L[L_RESO] / 127.0f);
-        const float now = L[L_RESO] <= 0 ? 1.0f : (1.0f + 0.85f * k) / (1.0f + 4.0f * k);
-        L[L_PGM_VOL] = (int16_t)std::lround((float)L[L_PGM_VOL] * (1.0f + 0.45f * k) / (1.0f + 4.0f * k) / now);
-        if (L[L_RESO] <= 0)
-            continue;
         int i = 0;
         while (i < 4 && k > K[i + 1])
             i++;
+        const float up = std::min(U[i] + (U[i + 1] - U[i]) * (k - K[i]) / (K[i + 1] - K[i]), U[5]);
+        const float now = L[L_RESO] <= 0 ? 1.0f : up / (1.0f + 4.0f * k);
+        L[L_PGM_VOL] = (int16_t)std::lround((float)L[L_PGM_VOL] * (1.0f + 0.45f * k) / (1.0f + 4.0f * k) / now);
+        if (L[L_RESO] <= 0)
+            continue;
         L[L_RESO] = (int16_t)std::clamp((int)std::lround(V[i] + (V[i + 1] - V[i]) * (k - K[i]) / (K[i + 1] - K[i])), 0, 127);
     }
     return p;
@@ -773,6 +774,12 @@ Program newFilterEnv(Program p)
             L[L_FATT] = (int16_t)inverseLog(NV, NT, 5, 1.62f * oldSec(OA, L[L_FATT]));
         if (L[L_FDEC] > 0)                       /* (at 0.462 of the old time, 0.152 of the new) */
             L[L_FDEC] = (int16_t)inverseLog(NV, NT, 5, 3.05f * oldSec(OD, L[L_FDEC]));
+        /* the filter's release and the third envelope ran on one exponential (0.5 ms .. 30 s), the third's attack a line:
+         * their times kept (its attack by its middle, or by its whole length when it repeats) */
+        L[L_FREL] = (int16_t)inverseLog(NV, NT, 5, oldEnvSec((float)L[L_FREL]));
+        L[L_E3DEL + 1] = (int16_t)inverseLog(NV, NT, 5, oldEnvSec((float)L[L_E3DEL + 1]) * (L[L_E3_REPEAT] ? 1.0f : 3.3f));
+        L[L_E3DEL + 2] = (int16_t)inverseLog(NV, NT, 5, oldEnvSec((float)L[L_E3DEL + 2]));
+        L[L_E3DEL + 4] = (int16_t)inverseLog(NV, NT, 5, oldEnvSec((float)L[L_E3DEL + 4]));
         L[L_CUTOFF] = (int16_t)std::max(0, L[L_CUTOFF] - (int)std::lround(L[L_KEYAMT] * 60.0 / 64.0));
     }
     return p;
