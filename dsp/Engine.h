@@ -32,6 +32,25 @@ constexpr int MAXV = 16, CH = 16, NKEYS = 32;
 /* the values ramped across a chunk */
 enum { SM_G1, SM_G2, SM_GS, SM_GN, SM_CUT, SM_ENV, SM_RES, SM_UP, SM_AM, SM_AMT, SM_BASE, SM_PGM, SM_PAN, SM_INC1, SM_INC2, NSM };
 
+/* the program as it sounds: a knob on its way (swtd::Glide) is between two steps. (Program's own: whole numbers) */
+struct Live : Program {
+    float layer[2][NLAYER];
+    float prog[NPROGRAM];
+    Live &operator=(const Program &o)
+    {
+        static_cast<Program &>(*this) = o;
+        for (int l = 0; l < 2; l++)
+            for (int i = 0; i < NLAYER; i++)
+                layer[l][i] = o.layer[l][i];
+        for (int i = 0; i < NPROGRAM; i++)
+            prog[i] = o.prog[i];
+        return *this;
+    }
+    static int16_t whole(float v) { return (int16_t)(v < 0.0f ? v - 0.5f : v + 0.5f); }
+    void setLayer(int l, int i, float v) { layer[l][i] = v; Program::layer[l][i] = whole(v); }
+    void setProg(int i, float v) { prog[i] = v; Program::prog[i] = whole(v); }
+};
+
 class Engine
 {
 public:
@@ -41,8 +60,8 @@ public:
     /* the sound: the whole program (both layers), any time (a block's start) */
     void setProgram(const Program &p);
     const Program &program() const { return prog; }
-    void setParam(int layer, int p, int v);      /* one of a layer's (the host's automation) */
-    void setProgramParam(int p, int v);
+    void setParam(int layer, int p, float v);      /* one of a layer's (the host's automation) */
+    void setProgramParam(int p, float v);
     void setVoices(int n);                       /* 8 or 16 */
     void setQuality(int q) { quality = q ? 1 : 0; }   /* 1 HIGH: the filters at 4x; 0 ECO: at 2x */
     int voiceCount() const { return nVoices; }
@@ -136,7 +155,7 @@ private:
     };
 
     struct Layer {
-        const int16_t *P = nullptr;              /* the program's layer */
+        const float *P = nullptr;              /* the program's layer */
         swtd_vcm_card_t vcm[MAXV * 2] = {};    /* VCM: a card per voice and oscillator */
         int vcmAt = -1;                          /* (the amount they were made for)*/
         Fx fx;
@@ -176,7 +195,7 @@ private:
         float fxDst[3] = {};                     /* FX MIX, P1, P2 from the newest voice's modulation */
     };
 
-    Program prog;
+    Live prog;
     Layer L_[2];
     Voice V[MAXV];
     int nVoices = 16, quality = 1;
@@ -219,8 +238,8 @@ private:
     void modulate(Voice &v, Layer &ly, float *src);
     float lfoHz(const Layer &ly, int k, float extra) const;
     float stepsPerBeat(int l) const;
-    void envGate(Env &e, const int16_t *P, int base, const Voice &v, int ei);
-    void envChunk(Env &e, int ei, const Voice &v, const int16_t *P, float *tgt, float *k, bool *lin);
+    void envGate(Env &e, const float *P, int base, const Voice &v, int ei);
+    void envChunk(Env &e, int ei, const Voice &v, const float *P, float *tgt, float *k, bool *lin);
     unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
     unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */
     unsigned keyClock = 0;
