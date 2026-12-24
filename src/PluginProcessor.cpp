@@ -443,7 +443,7 @@ void ReevesProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber();
         float v = (float)m.getControllerValue() / 127.0f;
-        if (cc == 74 && mpeOn.load() && ch >= 2) { engine.mpeSlide(ch, v); return; }   /* (MPE slide: that note's) */
+        if (cc == 74 && mpeOn.load() && ch >= 2) { engine.mpeSlide(ch, mpeSlide.map(v)); return; }   /* (MPE slide: that note's) */
         switch (cc) {
         case 1: engine.modWheel(v); break;
         case 2: engine.breath(v); break;
@@ -652,6 +652,7 @@ void ReevesProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
+    mpeSlide.save(state);
     state.setProperty("editLayer", editLayer.load(), nullptr);
     midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
@@ -688,6 +689,7 @@ void ReevesProcessor::setStateInformation(const void *data, int sizeInBytes)
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);
+    mpeSlide.load(state);
     editLayer = (int)state.getProperty("editLayer", 0);
     midiLearn.load(state, *this);
     if (old) {                                /* (an earlier project: its knobs moved, so it sounds as it did) */
