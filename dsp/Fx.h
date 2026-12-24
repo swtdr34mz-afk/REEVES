@@ -206,6 +206,7 @@ public:
         hall.clear();
         std::memset(ph6, 0, sizeof ph6);
         std::memset(bbdLp, 0, sizeof bbdLp);
+        ewLp = 0.0f;
         std::memset(fbS, 0, sizeof fbS);
         dlW = mdW = 0;
         hpS1[0] = hpS1[1] = hpS2[0] = hpS2[1] = 0.0f;
@@ -296,6 +297,7 @@ public:
             float a = std::fabs(wl) + std::fabs(wr);
             tail = a > tail ? a : tail * 0.99995f;
         }
+        ewLp = flushDn(ewLp);
         for (int c = 0; c < 2; c++) {
             bbdLp[c] = flushDn(bbdLp[c]);
             hpS1[c] = flushDn(hpS1[c]);
@@ -319,7 +321,7 @@ private:
     std::vector<float> dl[2], md[2];
     Hall hall;
     int dlN = 1, dlW = 0, mdN = 1, mdW = 0, dlFill = 0, mdFill = 0;   /* fill: samples written since the last clear */
-    float lfoPh = 0.0f, ph6[2][6] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f;
+    float lfoPh = 0.0f, ph6[2][6] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f, ewLp = 0.0f;
     float hpS1[2] = {}, hpS2[2] = {}, dsLp[2] = {}, ringPh = 0.0f;
     float dsX1[2] = {}, dsPre[2] = {}, dsPost[2] = {}, dsDc[2] = {};          /* the distortion's ADAA and filters */
     float osU[2][4][2] = {}, osZ[2][4][2] = {}, osC[4][5] = {}, osFor = 0.0f;  /* its 4x oversampling: up and down filters */
@@ -330,6 +332,20 @@ private:
         float keep = tail;
         clear();
         tail = keep;
+    }
+    /* the BBD's width: the echoes' middle 9 ms late, without its lows, added left and taken off right - L + R stays
+     * exactly as without it, so nothing is lost in mono. Outside the loop: it doesn't add up */
+    inline void echoWidth(float &yl, float &yr)
+    {
+        md[0][(size_t)mdW] = 0.5f * (yl + yr);
+        const float m = rd(md[0], mdN, mdW, 0.009f * sr);
+        mdW = (mdW + 1) & (mdN - 1);
+        if (mdFill < mdN)
+            mdFill++;
+        ewLp += (m - ewLp) * (1.0f - std::exp(-2.0f * PI * 700.0f / sr));
+        const float sd = 0.6f * (m - ewLp);
+        yl += sd;
+        yr -= sd;
     }
     inline float rd(const std::vector<float> &b, int N, int w, float d) const   /* d samples back, interpolated */
     {
@@ -406,12 +422,13 @@ private:
             } else {                                               /* BBD: dark and darker with time, saturating */
                 float k = eck;
                 for (int c = 0; c < 2; c++) {
-                    float y = rd(dl[c], dlN, dlW, d * (c ? 1.012f : 1.0f));
+                    float y = rd(dl[c], dlN, dlW, d);   /* (both sides at the same time: a late right side combs in mono) */
                     bbdLp[c] += (y - bbdLp[c]) * k;
                     float in = c ? x1 : x0;
                     dl[c][(size_t)dlW] = softT((in + bbdLp[c] * fb) * 0.9f) * 1.05f + 1e-9f * rndF(seed);
                     (c ? yr : yl) = bbdLp[c];
                 }
+                echoWidth(yl, yr);
             }
             dlW = (dlW + 1) & (dlN - 1);
             if (dlFill < dlN)
