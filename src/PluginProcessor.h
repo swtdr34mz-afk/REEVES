@@ -10,6 +10,7 @@
 #include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
+#include "../common/SwtdGlide.h"
 #include "Engine.h"
 #include "SwtdMidiLearn.h"
 #include "LowSplit.h"
@@ -121,6 +122,7 @@ private:
     juce::RangedAudioParameter *lparam[2][rv::NLAYER] = {};
     juce::RangedAudioParameter *pparam[rv::NPROGRAM] = {};
     int16_t sentL[2][rv::NLAYER] = {}, sentP[rv::NPROGRAM] = {};
+    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks (layer A, layer B, the program) */
     int sentVoices = -1;
     bool started = false;
     int program = 0;
